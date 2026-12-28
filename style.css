@@ -193,3 +193,5 @@ body.noir{--fond:#000;--txt:#ffe500;--carte:#000;--bord:#ffe500;--bleu:#ffe500;-
 .compteur{position:absolute;right:3vmin;top:1vmin;font-size:20vmin;line-height:1.1;color:#c62828}
 @media (orientation:portrait){.geant .tuile{font-size:7vmin;padding-left:2px;padding-right:2px}}
 .gros,.suite,.modes button,.barre button,.tuile{white-space:nowrap}
+.modes button,.barre button,.gros,.suite,.tuile,.liste button{min-width:0;max-width:100%}
+.geant .modes button{flex:1.5 1 0;padding-left:8px;padding-right:8px}.geant .modes button+button{flex:1 1 0}
