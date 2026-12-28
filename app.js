@@ -8,7 +8,7 @@ const cleJour=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const ident=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- mémoire (reste sur l'iPad) ---------- */
-let E={v:1,prenom:'',lieu:'',tu:true,vitesse:.8,voix:'',sombre:false,facile:false,personnes:[],visites:[],questions:[],niv:{},journal:{},bilan:{},humeur:{},caches:[],couleurs:'noir',geant:true};
+let E={v:1,prenom:'',lieu:'',tu:true,vitesse:.8,voix:'',sombre:false,facile:false,personnes:[],visites:[],questions:[],niv:{},journal:{},bilan:{},humeur:{},caches:[],couleurs:'noir',geant:true,vie:[],clips:{}};
 let base=null;
 const ouvre=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mesjeux',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function charge(){try{base=await ouvre();const v=await new Promise((ok,ko)=>{const q=base.transaction('kv').objectStore('kv').get('etat');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});if(v)E={...E,...v}}catch(e){console.warn('mémoire',e)}}
@@ -32,11 +32,12 @@ let index=null,paquet=null;
 const cleVoix=t=>t.toLowerCase().replace(/[«»"…]/g,'').replace(/[’]/g,"'").replace(/[\s\u00a0]+/g,' ').replace(/^[\s,:;.!?]+|[\s,:;.!?]+$/g,'');
 async function chargeVoix(){try{const[a,b]=await Promise.all([fetch('voix.json'),fetch('voix.bin')]);if(a.ok&&b.ok){paquet=await b.arrayBuffer();index=await a.json()}}catch(e){console.warn('voix',e)}}
 /* Phrase entière si elle existe, sinon ses morceaux, à condition de les avoir tous : jamais deux voix dans une même phrase. */
-function morceaux(t){if(!index||E.voix)return null;const k=cleVoix(t);if(index[k])return[index[k]];
-  const m=t.split(/[.!?:,…]+(?:[\s\u00a0]+|$)/).map(cleVoix).filter(Boolean);return m.length&&m.every(x=>index[x])?m.map(x=>index[x]):null}
+const clip=k=>E.clips[k]||index?.[k];
+function morceaux(t){if(E.voix)return null;const k=cleVoix(t);if(clip(k))return[clip(k)];
+  const m=t.split(/[.!?:,…]+(?:[\s\u00a0]+|$)/).map(cleVoix).filter(Boolean);return m.length&&m.every(clip)?m.map(clip):null}
 let volume=null;
 async function enregistre(l,n){reveille();if(!ac)return false;try{if(ac.state!=='running')await Promise.race([ac.resume(),pause(400)]);if(ac.state!=='running')return false;
-  for(const[d,lg]of l){const b=await ac.decodeAudioData(paquet.slice(d,d+lg));if(n!==parole)return true;
+  for(const c of l){const b=await ac.decodeAudioData(c instanceof ArrayBuffer?c.slice(0):paquet.slice(c[0],c[0]+c[1]));if(n!==parole)return true;
     await new Promise(fin=>{const s=source=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1;if(!volume){volume=ac.createGain();volume.gain.value=1.25;const c=ac.createDynamicsCompressor();volume.connect(c).connect(ac.destination)}s.connect(volume);s.onended=fin;s.start();setTimeout(fin,b.duration*1000+600)});
     if(n!==parole)return true;await pause(60)}
   return true}catch(e){console.warn('voix',e);return false}}
@@ -104,21 +105,23 @@ function reponse(x){va('reponse');const r=x.r();app.innerHTML=barre()+`<div clas
   const lire=async()=>{tais();if(x.son)await joue(x.son,parole);else await dis(r)};brancheBarre(lire);$('#b-ok').onclick=()=>questions();lire()}
 
 /* ---------- jeux ---------- */
-const JEUX={qui:['👪','Qui est-ce ?',jeuQui],paires:['🍎🍎','Les paires',jeuPaires],puzzle:['🧩','Le puzzle',jeuPuzzle],quiz:['❓','Le quiz',jeuQuiz],proverbes:['📜','Les proverbes',jeuProverbes],recette:['🍲','La recette',jeuRecette],coloriage:['🎨','Le coloriage',jeuColoriage],ballons:['🎈','Les ballons',jeuBallons],image:['🔎','Trouve l’image',jeuImage],ensemble:['🤝','Qui va avec ?',jeuEnsemble],intrus:['🤔','L’intrus',jeuIntrus],compter:['🔢','Compter',jeuCompter]};
-const actifs=()=>Object.keys(JEUX).filter(k=>!E.caches.includes(k));
+const JEUX={qui:['👪','Qui est-ce ?',jeuQui],vie:['💛','Ma vie',jeuVie],paires:['🍎🍎','Les paires',jeuPaires],puzzle:['🧩','Le puzzle',jeuPuzzle],quiz:['❓','Le quiz',jeuQuiz],gym:['🙆','Gym douce',jeuGym],proverbes:['📜','Les proverbes',jeuProverbes],recette:['🍲','La recette',jeuRecette],coloriage:['🎨','Le coloriage',jeuColoriage],ballons:['🎈','Les ballons',jeuBallons],image:['🔎','Trouve l’image',jeuImage],ensemble:['🤝','Qui va avec ?',jeuEnsemble],intrus:['🤔','L’intrus',jeuIntrus],compter:['🔢','Compter',jeuCompter]};
+const actifs=()=>Object.keys(JEUX).filter(k=>!E.caches.includes(k)&&(k!=='vie'||E.vie.length));
 function menu(page=0){seance=null;va('menu');const ks=actifs(),pp=E.geant?4:6,nb=Math.ceil(ks.length/pp);if(page>=nb)page=0;
   app.innerHTML=barre()+`<div class="modes"><button id="m-s">☀️ Séance du jour</button><button id="m-d">👥 À deux</button></div><div class="grille">${ks.slice(page*pp,page*pp+pp).map(k=>`<button class="tuile" data-k="${k}"><span>${JEUX[k][0]}</span>${JEUX[k][1]}</button>`).join('')}</div>${nb>1?'<button class="gros deux autres" id="m-p">Autres jeux ➜</button>':''}`;
   const lire=()=>dis(T('Choisis un jeu.','Choisissez un jeu.'));brancheBarre(lire);
   $('#m-s').onclick=commence;$('#m-d').onclick=avecQui;if(nb>1)$('#m-p').onclick=()=>menu(page+1);
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>lance(b.dataset.k));lire()}
 /* ---------- séance guidée et jeu à deux ---------- */
-const EN_SEANCE=['qui','quiz','image','proverbes','ensemble','puzzle','recette','paires','intrus','compter'],A_DEUX=['qui','quiz','proverbes','ensemble','image','intrus','compter'];
+const EN_SEANCE=['qui','vie','quiz','image','proverbes','ensemble','puzzle','recette','paires','intrus','compter'],A_DEUX=['qui','quiz','proverbes','ensemble','image','intrus','compter'];
 function programme(liste,n){const ok=liste.filter(k=>actifs().includes(k)),b=ok.length?ok:['image'];let r=[];while(r.length<n){const m=melange(b);if(r.length&&m.length>1&&m[0]===r.at(-1))m.push(m.shift());r.push(...m)}return r.slice(0,n)}
+/* Une pause pour bouger au milieu et à la fin. */
+const avecGym=l=>actifs().includes('gym')?[...l.slice(0,3),'gym',...l.slice(3),'gym']:l;
 function commence(){va('humeur');app.innerHTML=barre()+`<div class="question">${T('Comment te sens-tu ?','Comment vous sentez-vous ?')}</div><div class="liste humeur">${[['😊','Bien'],['😐','Moyen'],['😔','Pas très bien']].map((h,i)=>`<button data-h="${i}"><span>${h[0]}</span>${h[1]}</button>`).join('')}</div>`;
   const lire=()=>dis(T('Comment te sens-tu aujourd’hui ?','Comment vous sentez-vous aujourd’hui ?'));brancheBarre(lire);lire();
   app.querySelectorAll('[data-h]').forEach(b=>b.onclick=async()=>{const h=+b.dataset.h;E.humeur[cleJour(new Date())]=h;const ks=Object.keys(E.humeur).sort();while(ks.length>60)delete E.humeur[ks.shift()];gardeDoux();b.classList.add('oui');
-    app.querySelectorAll('[data-h]').forEach(x=>x.onclick=null);const n0=tour;await dis(['Très bien ! On va jouer.','D’accord. On va jouer tranquillement.',T('Je suis désolée. Si tu as mal, dis-le à quelqu’un. On va jouer doucement.','Je suis désolée. Si vous avez mal, dites-le à quelqu’un. On va jouer doucement.')][h]);if(n0!==tour)return;
-    seance={duo:'',i:0,liste:programme(EN_SEANCE,6)};lance(seance.liste[0])})}
+    app.querySelectorAll('[data-h]').forEach(x=>x.onclick=null);const n0=tour;await dis(['Très bien ! On va jouer.','D’accord. On va jouer tranquillement.',T('Je suis désolé. Si tu as mal, dis-le à quelqu’un. On va jouer doucement.','Je suis désolé. Si vous avez mal, dites-le à quelqu’un. On va jouer doucement.')][h]);if(n0!==tour)return;
+    seance={duo:'',i:0,liste:avecGym(programme(EN_SEANCE,6))};lance(seance.liste[0])})}
 function avecQui(){va('avec');const l=[...new Set(E.personnes.map(p=>p.nom))].slice(0,5);app.innerHTML=barre()+`<div class="question">Avec qui ?</div><div class="liste">${[...l,'Mon ami'].map(n=>`<button>${esc(n)}</button>`).join('')}</div>`;
   const lire=()=>dis(T('Avec qui joues-tu ?','Avec qui jouez-vous ?'));brancheBarre(lire);lire();
   app.querySelectorAll('.liste button').forEach((b,i)=>b.onclick=()=>{seance={duo:l[i]||'l’ami',i:0,liste:programme(A_DEUX,8)};lance(seance.liste[0])})}
@@ -205,6 +208,9 @@ function jeuPuzzle(k,niv){const n0=tour,g=gens(),p=g===EXEMPLES||Math.random()<.
       else{faute++;b.classList.add('non');bac.querySelector('[data-ok]').classList.add('aide');dis(PRESQUE());attente()}})}
   pose();brancheBarre(()=>{lire();attente()});lire();attente()}
 
+/* Le quiz de sa vie : rempli par la famille, ne quitte jamais l'appareil. */
+function jeuVie(k,niv){const x=tire('vie',E.vie,i=>i.q);
+  choixUnique(k,{titre:esc(x.q).replace(/ \?/,'\u00a0?'),dire:x.q,scene:x.photo?`<img src="${src(x.photo)}" alt="">`:'',classe:x.photo?'':'pile prov',choix:melange([x.b,...melange(x.f).slice(0,nbFaux(niv>=2?2:1))]).map(c=>({html:esc(c),dire:c,ok:c===x.b})),fin:[x.r||x.b+'.'],son:x.son})}
 function jeuQuiz(k,niv){const x=tire('quiz',QUIZ,i=>i[0]),q=x[0].replace(/ \?/,' ?');
   choixUnique(k,{titre:q,dire:x[0],classe:'pile prov',choix:melange([x[1],...melange(x[2]).slice(0,nbFaux(niv>=2?2:1))]).map(c=>({html:c,dire:c,ok:c===x[1]})),fin:[x[3]]})}
 function jeuRecette(k,niv){const x=tire('rec',RECETTES,i=>i[0]),bon=melange(x[1])[0],noms=x[1].map(i=>i[1]),pour=`Pour ${x[0]}, il faut :`;
@@ -219,7 +225,15 @@ const NB=['zéro','un','deux','trois','quatre','cinq','six','sept','huit'];
 function jeuCompter(k,niv){const max=(E.geant?[3,4,5]:[3,5,8])[niv-1],n=1+Math.random()*max|0,o=tire('cpt',[['🎈','ballon'],['🌹','rose'],['🍎','pomme'],['🐥','poussin'],['⭐','étoile'],['🕯️','bougie']],i=>i[1]);
   const autres=melange([...Array(max+1).keys()].filter(i=>i&&i!==n)).slice(0,nbFaux(niv===1?1:2)),t=`Combien ${/^é/.test(o[1])?'d’':'de '}${o[1]}s ?`;
   const fem=n===1&&/rose|pomme|étoile|bougie/.test(o[1])?'une':NB[n];
-  choixUnique(k,{titre:t.replace(/ \?/,' ?'),dire:t,scene:`<span class="compte c${n>4?'p':''}">${o[0].repeat(n)}</span>`,classe:'nombres',choix:[n,...autres].sort((a,b)=>a-b).map(i=>({html:String(i),dire:NB[i],ok:i===n})),fin:[`Il y a ${fem} ${o[1]}${n>1?'s':''}.`]})}
+  choixUnique(k,{titre:t.replace(/\s\?/,'\u00a0?'),dire:t,scene:`<span class="compte c${n>4?'p':''}">${o[0].repeat(n)}</span>`,classe:'nombres',choix:[n,...autres].sort((a,b)=>a-b).map(i=>({html:String(i),dire:NB[i],ok:i===n})),fin:[`Il y a ${fem} ${o[1]}${n>1?'s':''}.`]})}
+
+/* Gym douce : on montre, on dit, on compte lentement. « Continuer » est toujours là, sans obligation. */
+function jeuGym(k){const n0=tour,x=tire('gym',GYM,i=>i[0]),dit=E.tu?x[1]:x[2];let vu=false;
+  app.innerHTML=barre()+`<div class="question">${x[0]}</div><div class="scene"><div class="gym">${dessinGym(x[3])}<b class="compteur"></b></div></div>${SUITE.replace(' attend','')}`;
+  const lire=async()=>{const c=$('.compteur');c.textContent='';tais();const n=parole;if(!await phrase('Reste bien assise.'.replace('Reste',T('Reste','Restez')),n)||!await phrase(dit,n))return;await pause(1500);
+    for(let i=1;i<=x[4];i++){if(n!==parole||n0!==tour)return;c.textContent=i;if(!await phrase(maj(NB[i])+'.',n))return;await pause(window.MUET?5:1100)}
+    if(x[4]===0)await pause(window.MUET?5:9000);if(n!==parole||n0!==tour)return;c.textContent='';if(!vu){vu=true;note(k,true)}await phrase('Très bien !',n)};
+  brancheBarre(lire);$('.suite').onclick=()=>suivant(k);lire()}
 
 /* Plaisir pur : rien à réussir. */
 function jeuBallons(k){const n0=tour,cs=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#f06292'];let reste=6;

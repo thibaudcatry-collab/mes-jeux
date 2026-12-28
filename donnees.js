@@ -55,3 +55,20 @@ const DESSINS=[
 [dz('rect','x="0" y="0" width="600" height="600"'),dz('path','d="M285 270q-60-190-200-150-90 90 20 200 90 20 180-30z"'),dz('path','d="M315 270q60-190 200-150 90 90-20 200-90 20-180-30z"'),dz('path','d="M285 310q-170 0-180 110 60 130 170 40z"'),dz('path','d="M315 310q170 0 180 110-60 130-170 40z"'),dz('ellipse','cx="300" cy="330" rx="26" ry="150"')]];
 const COULEURS=[['#e53935','rouge'],['#ffd600','jaune'],['#1e88e5','bleu'],['#43a047','vert'],['#fb8c00','orange'],['#f48fb1','rose']];
 const LIENS=['ta fille','ton fils','ta petite-fille','ton petit-fils','ton arrière-petite-fille','ton arrière-petit-fils','ta sœur','ton frère','ton mari','ta belle-fille','ton gendre','ta nièce','ton neveu','ta cousine','ton cousin','ton amie','ton ami','ta voisine','ton voisin','ton infirmière','ton infirmier','ton aide à domicile','la femme de ton petit-fils','le mari de ta petite-fille','la compagne de ton petit-fils','le compagnon de ta petite-fille'];
+/* Gym douce, toujours assise : nom, consigne (tu), consigne (vous), dessin, nombre de temps comptés. */
+const GYM=[
+['Respirer','Respire doucement. Inspire par le nez. Souffle par la bouche.','Respirez doucement. Inspirez par le nez. Soufflez par la bouche.','souffle',0],
+['Les bras','Lève doucement les bras. Puis redescends.','Levez doucement les bras. Puis redescendez.','bras',6],
+['Les épaules','Monte les épaules vers les oreilles. Puis relâche.','Montez les épaules vers les oreilles. Puis relâchez.','epaules',6],
+['Les mains','Ouvre grand les mains. Puis ferme-les.','Ouvrez grand les mains. Puis fermez-les.','mains',8],
+['La tête','Tourne doucement la tête à droite. Puis à gauche.','Tournez doucement la tête à droite. Puis à gauche.','tete',6],
+['Les pieds','Tape des pieds, comme si tu marchais.','Tapez des pieds, comme si vous marchiez.','pieds',8],
+['Les jambes','Tends une jambe devant toi. Puis l’autre.','Tendez une jambe devant vous. Puis l’autre.','jambes',6],
+['Applaudir','Frappe dans tes mains, en rythme.','Frappez dans vos mains, en rythme.','clap',8],
+['Le sourire','Fais un grand sourire. Encore plus grand.','Faites un grand sourire. Encore plus grand.','sourire',4],
+['Les poignets','Fais tourner tes poignets, tout doucement.','Faites tourner vos poignets, tout doucement.','poignets',8],
+['Le câlin','Serre-toi dans tes bras, très fort.','Serrez-vous dans vos bras, très fort.','calin',4]];
+function dessinGym(g){const e=x=>`<span class="ge g-${g}">${x}</span>`;
+  if(g==='souffle')return '<div class="rond"></div>';if(g==='mains')return '<span class="ge g-ferme">✊</span><span class="ge g-ouvre">🖐️</span>';if(g==='clap')return e('👏');if(g==='sourire')return '<span class="ge g-ferme">🙂</span><span class="ge g-ouvre">😄</span>';if(g==='poignets')return e('🖐️');if(g==='calin')return e('🤗');
+  const m='stroke="#0b3d91" stroke-width="30" stroke-linecap="round" fill="none"',j='stroke="#5d4037" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" fill="none"',main='fill="#f0c4a0"';
+  return `<svg class="corps c-${g}" viewBox="0 0 600 600"><path d="M190 330v220M410 330v220M190 420h220" stroke="#9e9e9e" stroke-width="18" stroke-linecap="round"/><g class="jg"><path d="M265 415v115" ${j}/><ellipse cx="258" cy="552" rx="38" ry="18" fill="#222"/></g><g class="jd"><path d="M335 415v115" ${j}/><ellipse cx="342" cy="552" rx="38" ry="18" fill="#222"/></g><rect x="232" y="225" width="136" height="205" rx="46" fill="#1e88e5"/><g class="haut"><g class="bg"><path d="M245 255L165 385" ${m}/><circle cx="160" cy="395" r="23" ${main}/></g><g class="bd"><path d="M355 255L435 385" ${m}/><circle cx="440" cy="395" r="23" ${main}/></g></g><g class="tt"><circle cx="300" cy="130" r="74" fill="#f0c4a0"/><path d="M226 128a74 74 0 0 1 148 0q-20-44-74-44t-74 44z" fill="#cfcfcf"/><g class="vi"><circle cx="274" cy="132" r="9" fill="#111"/><circle cx="326" cy="132" r="9" fill="#111"/><path d="M270 162q30 26 60 0" fill="none" stroke="#a33" stroke-width="8" stroke-linecap="round"/></g></g></svg>`}

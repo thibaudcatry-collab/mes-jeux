@@ -174,3 +174,21 @@ body.noir{--fond:#000;--txt:#ffe500;--carte:#000;--bord:#ffe500;--bleu:#ffe500;-
  .geant .compte{font-size:21vmin}.geant .compte.cp{font-size:17vmin}
  .geant .choix.haut.n4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.geant .choix.haut.n4 button{height:auto}
  .geant .choix.prov button{font-size:10.5vmin}}
+.gym{background:#fff;border-radius:28px;width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.corps{height:100%;max-width:100%}.corps g{transform-box:view-box}
+.ge{font-size:52vmin;line-height:1.1}.g-ferme,.g-ouvre{position:absolute;animation:bascule 3s steps(1) infinite}.g-ouvre{animation-delay:-1.5s}
+@keyframes bascule{0%{opacity:1}50%,100%{opacity:0}}
+.g-clap{animation:clap 1.5s ease-in-out infinite}@keyframes clap{0%,60%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
+.g-poignets{animation:poignet 4s ease-in-out infinite}@keyframes poignet{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(35deg)}}
+.g-calin{animation:calin 3s ease-in-out infinite}@keyframes calin{50%{transform:scale(1.15)}}
+.rond{width:46vmin;height:46vmin;border-radius:50%;background:#1e88e5;animation:souffle 9s ease-in-out infinite}@keyframes souffle{0%,100%{transform:scale(.45);background:#8e24aa}45%,52%{transform:scale(1.15);background:#1e88e5}}
+.bg{transform-origin:245px 255px}.bd{transform-origin:355px 255px}.tt{transform-origin:300px 205px}
+.c-bras .bg{animation:brasg 4s ease-in-out infinite}.c-bras .bd{animation:brasd 4s ease-in-out infinite}
+@keyframes brasg{50%{transform:rotate(112deg)}}@keyframes brasd{50%{transform:rotate(-112deg)}}
+.c-epaules .haut{animation:epaule 3s ease-in-out infinite}@keyframes epaule{50%{transform:translateY(-42px)}}
+.c-tete .vi{animation:tete 6s ease-in-out infinite}.c-tete .tt{animation:penche 6s ease-in-out infinite}@keyframes tete{25%{transform:translateX(-36px)}50%{transform:none}75%{transform:translateX(36px)}}@keyframes penche{25%{transform:rotate(-5deg)}50%{transform:none}75%{transform:rotate(5deg)}}
+.c-pieds .jg{animation:pied 1.6s ease-in-out infinite}.c-pieds .jd{animation:pied 1.6s ease-in-out -.8s infinite}@keyframes pied{0%,50%,100%{transform:none}25%{transform:translateY(-40px)}}
+.jg{transform-origin:265px 415px}.jd{transform-origin:335px 415px}
+.c-jambes .jg{animation:jambeg 6s ease-in-out infinite}.c-jambes .jd{animation:jambed 6s ease-in-out infinite}@keyframes jambeg{0%,50%,100%{transform:none}25%{transform:scale(1.3,.42)}}@keyframes jambed{0%,50%,100%{transform:none}75%{transform:scale(1.3,.42)}}
+.compteur{position:absolute;right:3vmin;top:1vmin;font-size:20vmin;line-height:1.1;color:#c62828}
+@media (orientation:portrait){.geant .tuile{font-size:7vmin;padding-left:2px;padding-right:2px}}
