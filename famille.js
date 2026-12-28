@@ -3,7 +3,7 @@
 const fam=$('#famille');
 function porte(){tais();const a=3+Math.random()*6|0,b=4+Math.random()*5|0;const r=prompt(`Page de la famille.\nCombien font ${a} + ${b} ?`);if(r!==null&&+r===a+b)famille();else accueil()}
 async function sauve(){try{await garde();return true}catch(e){alert('Enregistrement impossible sur cet iPad. Rien n’est perdu à l’écran, mais fermez puis rouvrez l’application avant de continuer.');return false}}
-function famille(){va('famille');app.innerHTML='';fam.hidden=false;document.body.classList.toggle('sombre',!!E.sombre);
+function famille(){va('famille');app.innerHTML='';fam.hidden=false;apparence();
   const seul=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
   const jrs=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return `${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${E.journal[cleJour(d)]||0}`}).join(' · ');
   const auj=cleJour(new Date());const futures=E.visites.filter(v=>v.semaine||v.date>=auj).sort((a,b)=>a.date.localeCompare(b.date));
@@ -19,19 +19,19 @@ function famille(){va('famille');app.innerHTML='';fam.hidden=false;document.body
   <section><h2>Réglages</h2><label>Son prénom <input id="r-p" maxlength="30" value="${esc(E.prenom)}"></label><label>Où elle habite, après « Tu es… » <input id="r-l" maxlength="80" placeholder="à la maison, chez Julie" value="${esc(E.lieu)}"></label>
    <label>L’application lui dit <select id="r-t"><option value="1">tu</option><option value="" ${E.tu?'':'selected'}>vous</option></select></label>
    <label>Difficulté <select id="r-f"><option value="">S’adapte toute seule</option><option value="1" ${E.facile?'selected':''}>Toujours facile</option></select></label>
-   <label>Couleurs <select id="r-c"><option value="">Fond clair</option><option value="1" ${E.sombre?'selected':''}>Fond noir (moins éblouissant)</option></select></label>
-   <label>Voix <select id="r-v"><option value="">Automatique</option>${(synth?synth.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===E.voix?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
+   <label>Couleurs <select id="r-c"><option value="noir">Fond noir, texte jaune (vue très faible)</option><option value="clair" ${E.couleurs==='clair'?'selected':''}>Fond clair, texte noir</option></select></label><label>Taille <select id="r-g"><option value="1">Très grand, 2 choix à la fois</option><option value="" ${E.geant?'':'selected'}>Grand, jusqu’à 4 choix</option></select></label>
+   <label>Voix <select id="r-v"><option value="">Voix naturelle (conseillé)</option>${(synth?synth.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===E.voix?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
    <label>Vitesse de la voix <input id="r-r" type="range" min=".5" max="1" step=".05" value="${E.vitesse}"></label><button class="b2" id="r-e">Écouter</button></section>
   <section><h2>Bilan de la semaine</h2>${bilan()}<p><small>Parties par jour : ${jrs}</small></p></section>
   <section><h2>Les jeux proposés</h2><small>Décochez ceux qui la fatiguent ou l’agacent.</small>${Object.entries(JEUX).map(([k,j])=>`<label class="case"><input type="checkbox" data-jeu="${k}" ${E.caches.includes(k)?'':'checked'}> ${j[0]} ${j[1]}</label>`).join('')}</section>
   <section><h2>Copie de sauvegarde</h2><small>Tout reste sur cet iPad. Gardez une copie : elle contient les photos et les voix.</small><br><br><div class="bts"><button class="b2" id="s-e">Enregistrer une copie</button><button class="b2" id="s-i">Remettre une copie</button><input id="s-f" type="file" accept="application/json,.json" hidden></div></section>`;
-  const q=s=>fam.querySelector(s),regle=(s,f)=>q(s).onchange=async e=>{f(e.target.value);await sauve();document.body.classList.toggle('sombre',!!E.sombre)};
+  const q=s=>fam.querySelector(s),regle=(s,f)=>q(s).onchange=async e=>{f(e.target.value);await sauve();apparence()};
   q('#f-fin').onclick=()=>{fam.hidden=true;fam.innerHTML='';accueil()};
   q('#f-pers').onclick=()=>fichePersonne(null);fam.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>fichePersonne(+b.dataset.mp));
   q('#f-q').onclick=()=>ficheQuestion(null);fam.querySelectorAll('[data-mq]').forEach(b=>b.onclick=()=>ficheQuestion(+b.dataset.mq));
   fam.querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer cette visite ?'))return;E.visites=E.visites.filter(v=>v.id!==b.dataset.sv);await sauve();famille()});
   q('#v-ok').onclick=async()=>{const t=q('#v-t').value.trim(),d=q('#v-d').value;if(!t||!d)return alert('Il manque le texte ou la date.');E.visites=E.visites.filter(v=>v.semaine||v.date>=auj);E.visites.push({id:ident(),texte:t,date:d,heure:q('#v-h').value,semaine:!!q('#v-s').value});if(await sauve())famille()};
-  regle('#r-p',v=>E.prenom=v.trim());regle('#r-l',v=>E.lieu=v.trim().replace(/[.\s]+$/,''));regle('#r-t',v=>E.tu=!!v);regle('#r-f',v=>E.facile=!!v);regle('#r-c',v=>E.sombre=!!v);regle('#r-v',v=>E.voix=v);regle('#r-r',v=>E.vitesse=+v);
+  regle('#r-p',v=>E.prenom=v.trim());regle('#r-l',v=>E.lieu=v.trim().replace(/[.\s]+$/,''));regle('#r-t',v=>E.tu=!!v);regle('#r-f',v=>E.facile=!!v);regle('#r-c',v=>E.couleurs=v);regle('#r-g',v=>E.geant=!!v);regle('#r-v',v=>E.voix=v);regle('#r-r',v=>E.vitesse=+v);
   fam.querySelectorAll('[data-jeu]').forEach(c=>c.onchange=async()=>{const k=c.dataset.jeu;if(!c.checked&&actifs().length<=1){c.checked=true;return alert('Il faut garder au moins un jeu.')}E.caches=E.caches.filter(x=>x!==k);if(!c.checked)E.caches.push(k);await sauve()});
   q('#r-e').onclick=()=>dis(direJour());q('#s-e').onclick=exporte;q('#s-i').onclick=()=>q('#s-f').click();q('#s-f').onchange=e=>e.target.files[0]&&importe(e.target.files[0]);
   fam.scrollTop=0}
@@ -50,10 +50,10 @@ function enregistreur(zone,actuel,change){let rec=null;const peint=()=>{zone.inn
     const e=zone.querySelector('[data-e]');if(e){e.onclick=()=>{tais();joue(actuel,parole)};zone.querySelector('[data-s]').onclick=()=>{actuel=null;change(null);peint()}}};peint()}
 
 function fichePersonne(i){const p=i===null?{id:ident(),nom:'',lien:'',photos:[],son:null}:{...E.personnes[i],photos:[...E.personnes[i].photos]};
-  fam.innerHTML=`<div class="tete"><h1>${i===null?'Nouvelle personne':esc(p.nom)}</h1><button class="b2" id="p-an">Annuler</button></div><section><label>Prénom, comme elle l’appelle <input id="p-n" maxlength="24" value="${esc(p.nom)}"></label><label>Qui est-ce pour elle ? <input id="p-l" maxlength="50" placeholder="ta petite-fille" value="${esc(p.lien)}"></label>
+  fam.innerHTML=`<div class="tete"><h1>${i===null?'Nouvelle personne':esc(p.nom)}</h1><button class="b2" id="p-an">Annuler</button></div><section><label>Prénom, comme elle l’appelle <input id="p-n" maxlength="24" value="${esc(p.nom)}"></label><label>Qui est-ce pour elle ? <input id="p-l" maxlength="50" list="liens" placeholder="ta petite-fille" value="${esc(p.lien)}"></label>
   <h2>Photos</h2><div id="p-ph" class="bts"></div><br><button class="b2" id="p-aj">Ajouter une photo</button><input id="p-f" type="file" accept="image/*" hidden><div id="p-c"></div></section>
   <section><h2>Sa voix</h2><small>Par exemple : « Bonjour, c’est Julie, ta petite-fille. Je t’embrasse. » 20 secondes au plus.</small><div id="p-v" style="margin-top:12px"></div></section>
-  <section class="bts"><button id="p-ok">Enregistrer</button>${i===null?'':'<button class="sup" id="p-s">Supprimer cette personne</button>'}</section>`;fam.scrollTop=0;
+  <section class="bts"><button id="p-ok">Enregistrer</button>${i===null?'':'<button class="sup" id="p-s">Supprimer cette personne</button>'}</section>`;fam.insertAdjacentHTML('beforeend',`<datalist id="liens">${LIENS.map(l=>`<option value="${E.tu?l:l.replace(/^(ton|ta) /,'votre ')}">`).join('')}</datalist>`);fam.scrollTop=0;
   const q=s=>fam.querySelector(s);
   const photos=()=>{q('#p-ph').innerHTML=p.photos.map((x,j)=>`<div><img src="${src(x)}" alt="" style="width:120px;height:120px;border-radius:12px;display:block"><button class="sup" data-j="${j}" style="margin-top:6px;width:120px">Retirer</button></div>`).join('')||'<small>Aucune photo.</small>';q('#p-ph').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{p.photos.splice(+b.dataset.j,1);photos()})};photos();
   enregistreur(q('#p-v'),p.son,s=>p.son=s);
@@ -85,5 +85,6 @@ async function exporte(){const t=JSON.stringify(E,(k,v)=>v instanceof ArrayBuffe
 async function importe(f){let n;try{n=JSON.parse(await f.text(),(k,v)=>v&&typeof v==='object'&&typeof v.b64==='string'?deB64(v):v);if(n.v!==1||!Array.isArray(n.personnes)||!Array.isArray(n.visites)||!Array.isArray(n.questions))throw 0}catch(e){return alert('Ce fichier n’est pas une copie de cette application.')}
   if(!confirm('Remplacer tout ce qui est sur cet iPad par cette copie ?'))return;E={...E,...n};if(await sauve())famille()}
 
-charge().then(()=>{document.body.classList.toggle('sombre',!!E.sombre);if(!E.prenom){E.prenom=(prompt('Première ouverture.\nQuel est le prénom de la personne qui va jouer ?')||'').trim().slice(0,30);if(E.prenom)gardeDoux()}accueil();navigator.storage?.persist?.()});
+chargeVoix();
+charge().then(()=>{apparence();if(!E.prenom){E.prenom=(prompt('Première ouverture.\nQuel est le prénom de la personne qui va jouer ?')||'').trim().slice(0,30);if(E.prenom)gardeDoux()}accueil();navigator.storage?.persist?.()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

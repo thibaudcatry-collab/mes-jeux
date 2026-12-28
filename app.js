@@ -8,7 +8,7 @@ const cleJour=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const ident=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- mémoire (reste sur l'iPad) ---------- */
-let E={v:1,prenom:'',lieu:'',tu:true,vitesse:.8,voix:'',sombre:false,facile:false,personnes:[],visites:[],questions:[],niv:{},journal:{},bilan:{},humeur:{},caches:[]};
+let E={v:1,prenom:'',lieu:'',tu:true,vitesse:.8,voix:'',sombre:false,facile:false,personnes:[],visites:[],questions:[],niv:{},journal:{},bilan:{},humeur:{},caches:[],couleurs:'noir',geant:true};
 let base=null;
 const ouvre=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mesjeux',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function charge(){try{base=await ouvre();const v=await new Promise((ok,ko)=>{const q=base.transaction('kv').objectStore('kv').get('etat');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});if(v)E={...E,...v}}catch(e){console.warn('mémoire',e)}}
@@ -17,6 +17,7 @@ const gardeDoux=()=>garde().catch(()=>{});
 const urls=new Map();
 const src=p=>{if(typeof p==='string')return p;if(!urls.has(p))urls.set(p,URL.createObjectURL(new Blob([p],{type:'image/jpeg'})));return urls.get(p)};
 const gens=()=>{const v=E.personnes.filter(p=>p.photos.length);return v.length>=2?v:EXEMPLES};
+const apparence=()=>{document.body.classList.toggle('noir',E.couleurs==='noir');document.body.classList.toggle('geant',!!E.geant)};
 const T=(tu,vous)=>E.tu?tu:vous;
 
 /* ---------- voix ---------- */
@@ -26,9 +27,23 @@ function reveille(){try{ac=ac||new (window.AudioContext||window.webkitAudioConte
 function tais(){parole++;try{synth&&synth.cancel()}catch(e){}if(source){try{source.stop()}catch(e){}source=null}}
 function voixFr(){const v=(synth?synth.getVoices():[]).filter(v=>/^fr/i.test(v.lang));if(!v.length)return null;
   return v.find(x=>x.voiceURI===E.voix)||v.find(x=>/premium|enhanced|amélior/i.test(x.name+x.voiceURI)&&/FR/i.test(x.lang))||v.find(x=>/audrey|aur[ée]lie|marie|thomas/i.test(x.name))||v.find(x=>/fr[-_]FR/i.test(x.lang))||v[0]}
+/* Voix enregistrée : voix.bin contient les phrases, voix.json dit où chacune commence. */
+let index=null,paquet=null;
+const cleVoix=t=>t.toLowerCase().replace(/[«»"…]/g,'').replace(/[’]/g,"'").replace(/[\s\u00a0]+/g,' ').replace(/^[\s,:;.!?]+|[\s,:;.!?]+$/g,'');
+async function chargeVoix(){try{const[a,b]=await Promise.all([fetch('voix.json'),fetch('voix.bin')]);if(a.ok&&b.ok){paquet=await b.arrayBuffer();index=await a.json()}}catch(e){console.warn('voix',e)}}
+/* Phrase entière si elle existe, sinon ses morceaux, à condition de les avoir tous : jamais deux voix dans une même phrase. */
+function morceaux(t){if(!index||E.voix)return null;const k=cleVoix(t);if(index[k])return[index[k]];
+  const m=t.split(/[.!?:,…]+(?:[\s\u00a0]+|$)/).map(cleVoix).filter(Boolean);return m.length&&m.every(x=>index[x])?m.map(x=>index[x]):null}
+let volume=null;
+async function enregistre(l,n){reveille();if(!ac)return false;try{if(ac.state!=='running')await Promise.race([ac.resume(),pause(400)]);if(ac.state!=='running')return false;
+  for(const[d,lg]of l){const b=await ac.decodeAudioData(paquet.slice(d,d+lg));if(n!==parole)return true;
+    await new Promise(fin=>{const s=source=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1;if(!volume){volume=ac.createGain();volume.gain.value=1.25;const c=ac.createDynamicsCompressor();volume.connect(c).connect(ac.destination)}s.connect(volume);s.onended=fin;s.start();setTimeout(fin,b.duration*1000+600)});
+    if(n!==parole)return true;await pause(60)}
+  return true}catch(e){console.warn('voix',e);return false}}
 /* Rend true si la phrase est allée au bout, false si on l'a coupée. */
 async function phrase(t,n){
-  if(!synth||!t)return n===parole;
+  if(!t)return n===parole;const l=morceaux(t);if(l){(window.enreg=window.enreg||[]).push(t);if(window.MUET||await enregistre(l,n))return n===parole}
+  (window.robot=window.robot||[]).push(t);if(!synth)return n===parole;
   await pause(70);if(n!==parole)return false;
   await new Promise(fin=>{const u=enonce=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=voixFr();if(v)u.voice=v;u.rate=E.vitesse;u.volume=1;u.onend=u.onerror=fin;
     synth.speak(u);setTimeout(fin,2500+t.length*130/E.vitesse);
@@ -41,14 +56,15 @@ function carillon(){if(!ac||ac.state!=='running')return;[523,659,784].forEach((f
 
 /* ---------- la journée ---------- */
 const moment=d=>{const h=d.getHours();return h<6||h>=22?'nuit':h<12?'matin':h<18?'après-midi':'soir'};
-const heureDite=t=>{const[h,m]=t.split(':').map(Number);return h===0&&!m?'minuit':h===12&&!m?'midi':`${h} heure${h>1?'s':''}${m?' '+m:''}`};
+const heureDite=t=>{const[h,m]=t.split(':').map(Number);return h===0&&!m?'minuit':h===12&&!m?'midi':`${h} heure${h>1?'s':''}${m?', '+m:''}`};
 const heureEcrite=t=>{const[h,m]=t.split(':');return `${+h} h${m==='00'?'':' '+m}`};
 /* Une visite passée disparaît seule, une heure après son début. */
 function visitesDu(d){const c=cleJour(d),jr=d.getDay(),lim=new Date(d.getTime()-36e5),h=cleJour(lim)===c?`${String(lim.getHours()).padStart(2,'0')}:${String(lim.getMinutes()).padStart(2,'0')}`:'00:00';
   return E.visites.filter(v=>v.semaine?new Date(v.date+'T12:00').getDay()===jr&&v.date<=c:v.date===c).filter(v=>!v.heure||v.heure>=h).sort((a,b)=>(a.heure||'').localeCompare(b.heure||''))}
 function dateLongue(d){const n=d.getDate();return `${n===1?'1er':n} ${d.toLocaleDateString('fr-FR',{month:'long'})}`}
 const nomJour=d=>d.toLocaleDateString('fr-FR',{weekday:'long'});
-function direJour(d=new Date()){const m=moment(d);return `Nous sommes ${nomJour(d)} ${dateLongue(d).replace('1er','premier')} ${d.getFullYear()}. ${m==='nuit'?'C’est la nuit':m==='matin'?'C’est le matin':m==='soir'?'C’est le soir':'C’est l’après-midi'}. Il est ${heureDite(d.getHours()+':'+d.getMinutes())}.`}
+function direJour(d=new Date()){const m=moment(d);return `Nous sommes ${nomJour(d)}, ${dateLongue(d)}. ${m==='nuit'?'C’est la nuit':m==='matin'?'C’est le matin':m==='soir'?'C’est le soir':'C’est l’après-midi'}. Il est ${heureDite(d.getHours()+':'+d.getMinutes())}.`}
+const sansPause=t=>t.replace(/^(Nous sommes \S+),/,'$1').replace(/( heures?), (\d)/g,'$1 $2');
 const direVisites=(d=new Date())=>{const v=visitesDu(d);return v.length?'Aujourd’hui : '+v.map(x=>x.texte+(x.heure?`, à ${heureDite(x.heure)}`:'')).join('. ')+'.':''};
 
 /* ---------- écrans ---------- */
@@ -63,7 +79,7 @@ let seance=null;
 const joueur=()=>seance.i%2?seance.duo:(E.prenom||'première joueuse');
 function accueil(){seance=null;va('accueil');
   app.innerHTML=`<button id="jour"></button><button id="b-jouer" class="gros plein">🧩 Jouer</button><button id="b-q" class="gros deux">💬 Mes questions</button>`;
-  peintJour();$('#b-jouer').onclick=()=>menu();$('#b-q').onclick=questions;
+  peintJour();$('#b-jouer').onclick=()=>menu();$('#b-q').onclick=()=>questions();
   const j=$('#jour');let t=null,long=false;
   j.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;porte()},3000)};
   j.onpointerup=j.onpointerleave=j.onpointercancel=()=>clearTimeout(t);
@@ -80,18 +96,18 @@ function listeQuestions(){return [
   {q:'Qui vient aujourd’hui ?',r:()=>direVisites()||T('Rien n’est noté pour aujourd’hui. Ta famille pense à toi.','Rien n’est noté pour aujourd’hui. Votre famille pense à vous.')},
   ...(E.lieu?[{q:'Où suis-je ?',r:()=>`${T('Tu es','Vous êtes')} ${E.lieu}. Tout va bien.`}]:[]),
   ...E.questions.map(x=>({q:x.q,r:()=>x.r,son:x.son}))]}
-function questions(){va('questions');const l=listeQuestions();
-  app.innerHTML=barre()+`<div class="liste">${l.map((x,i)=>`<button data-i="${i}">${esc(x.q)}</button>`).join('')}</div>`;
+function questions(page=0){va('questions');const tt=listeQuestions(),pp=E.geant?3:4,nb=Math.ceil(tt.length/pp);if(page>=nb)page=0;const l=tt.slice(page*pp,page*pp+pp);
+  app.innerHTML=barre()+`<div class="liste">${l.map((x,i)=>`<button data-i="${i}">${esc(x.q)}</button>`).join('')}</div>${nb>1?'<button class="gros deux autres" id="q-p">Autres questions ➜</button>':''}`;if(nb>1)$('#q-p').onclick=()=>questions(page+1);
   const lire=()=>dis(T('Touche une question.','Touchez une question.'));brancheBarre(lire);
   app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>reponse(l[b.dataset.i]))}
-function reponse(x){va('reponse');const r=x.r();app.innerHTML=barre()+`<div class="reponse"><div>${esc(r)}</div></div><button class="suite" id="b-ok">D’accord</button>`;
-  const lire=async()=>{tais();if(x.son)await joue(x.son,parole);else await dis(r)};brancheBarre(lire);$('#b-ok').onclick=questions;lire()}
+function reponse(x){va('reponse');const r=x.r();app.innerHTML=barre()+`<div class="reponse"><div>${esc(sansPause(r))}</div></div><button class="suite" id="b-ok">D’accord</button>`;
+  const lire=async()=>{tais();if(x.son)await joue(x.son,parole);else await dis(r)};brancheBarre(lire);$('#b-ok').onclick=()=>questions();lire()}
 
 /* ---------- jeux ---------- */
 const JEUX={qui:['👪','Qui est-ce ?',jeuQui],paires:['🍎🍎','Les paires',jeuPaires],puzzle:['🧩','Le puzzle',jeuPuzzle],quiz:['❓','Le quiz',jeuQuiz],proverbes:['📜','Les proverbes',jeuProverbes],recette:['🍲','La recette',jeuRecette],coloriage:['🎨','Le coloriage',jeuColoriage],ballons:['🎈','Les ballons',jeuBallons],image:['🔎','Trouve l’image',jeuImage],ensemble:['🤝','Qui va avec ?',jeuEnsemble],intrus:['🤔','L’intrus',jeuIntrus],compter:['🔢','Compter',jeuCompter]};
 const actifs=()=>Object.keys(JEUX).filter(k=>!E.caches.includes(k));
-function menu(page=0){seance=null;va('menu');const ks=actifs(),nb=Math.ceil(ks.length/6);if(page>=nb)page=0;
-  app.innerHTML=barre()+`<div class="modes"><button id="m-s">☀️ Séance du jour</button><button id="m-d">👥 À deux</button></div><div class="grille">${ks.slice(page*6,page*6+6).map(k=>`<button class="tuile" data-k="${k}"><span>${JEUX[k][0]}</span>${JEUX[k][1]}</button>`).join('')}</div>${nb>1?'<button class="gros deux autres" id="m-p">Autres jeux ➜</button>':''}`;
+function menu(page=0){seance=null;va('menu');const ks=actifs(),pp=E.geant?4:6,nb=Math.ceil(ks.length/pp);if(page>=nb)page=0;
+  app.innerHTML=barre()+`<div class="modes"><button id="m-s">☀️ Séance du jour</button><button id="m-d">👥 À deux</button></div><div class="grille">${ks.slice(page*pp,page*pp+pp).map(k=>`<button class="tuile" data-k="${k}"><span>${JEUX[k][0]}</span>${JEUX[k][1]}</button>`).join('')}</div>${nb>1?'<button class="gros deux autres" id="m-p">Autres jeux ➜</button>':''}`;
   const lire=()=>dis(T('Choisis un jeu.','Choisissez un jeu.'));brancheBarre(lire);
   $('#m-s').onclick=commence;$('#m-d').onclick=avecQui;if(nb>1)$('#m-p').onclick=()=>menu(page+1);
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>lance(b.dataset.k));lire()}
@@ -109,13 +125,15 @@ function avecQui(){va('avec');const l=[...new Set(E.personnes.map(p=>p.nom))].sl
 function suivant(k){if(!seance)return lance(k);if(++seance.i<seance.liste.length)return lance(seance.liste[seance.i]);finSeance()}
 function finSeance(){const duo=seance.duo;seance=null;va('fin');const p=E.prenom?` ${E.prenom}`:'';
   const conseil=melange([T('Et si tu buvais un verre d’eau ?','Et si vous buviez un verre d’eau ?'),T('Et si tu regardais un peu par la fenêtre ?','Et si vous regardiez un peu par la fenêtre ?'),T('Repose-toi un peu, tu l’as bien mérité.','Reposez-vous un peu, vous l’avez bien mérité.'),T('Étire doucement tes mains et tes épaules.','Étirez doucement vos mains et vos épaules.')])[0];
-  const t=duo?`Bravo à tous les deux !`:`Bravo${p} ! ${T('Tu as bien joué.','Vous avez bien joué.')}`;
+  const t=duo?`Bravo à tous les deux !`:`Bravo${p&&','+p} ! ${T('Tu as bien joué.','Vous avez bien joué.')}`;
   app.innerHTML=barre()+`<div class="reponse"><div>🌸<br>${esc(t)}<br><small>${esc(conseil)}</small></div></div><button class="suite" id="b-re">Rejouer</button>`;
   const lire=()=>dis(t,conseil);brancheBarre(lire);$('#b-re').onclick=()=>menu();carillon();lire()}
 const recents={};
 /* Tire au sort sans reprendre ce qui vient de passer. */
 function tire(cle,liste,id=x=>x){const r=recents[cle]=recents[cle]||[],libres=liste.filter(x=>!r.includes(id(x)));const x=melange(libres.length?libres:liste)[0];r.push(id(x));while(r.length>Math.min(12,liste.length-1))r.shift();return x}
 const niveau=k=>E.facile?1:(E.niv[k]?.n||1);
+/* En très grand, jamais plus de 2 choix : l'image et le mot prennent toute la place. */
+const nbFaux=n=>E.geant?1:n;
 /* Le niveau suit doucement : 4 réussites sans aide = un cran de plus, 2 hésitations = un cran de moins. */
 function note(k,sansFaute){if(seance?.duo&&seance.i%2)return;const c=E.niv[k]=E.niv[k]||{n:1,b:0,m:0};if(sansFaute){c.b++;c.m=0;if(c.b>=4){c.n=Math.min(3,c.n+1);c.b=0}}else{c.m++;c.b=0;if(c.m>=2){c.n=Math.max(1,c.n-1);c.m=0}}
   const j=cleJour(new Date()),bj=E.bilan[j]=E.bilan[j]||{},bk=bj[k]=bj[k]||[0,0];bk[0]++;if(sansFaute)bk[1]++;const bs=Object.keys(E.bilan).sort();while(bs.length>60)delete E.bilan[bs.shift()];E.journal[j]=(E.journal[j]||0)+1;const ks=Object.keys(E.journal).sort();while(ks.length>60)delete E.journal[ks.shift()];gardeDoux()}
@@ -141,22 +159,22 @@ function choixUnique(k,o){const n0=tour;let faute=false,termine=false;
 
 const cEst=p=>p.lien&&p.lien!=='exemple'?`C’est ${p.nom}, ${p.lien}.`:`C’est ${p.nom}.`;
 function jeuQui(k,niv){const g=gens(),p=tire('qui',g,x=>x.id),photo=src(melange(p.photos)[0]);
-  const autres=melange(g.filter(x=>x!==p&&x.nom!==p.nom)).slice(0,niv>=3?2:1);
-  const question=()=>{if(Math.random()<.5)choixUnique(k,{titre:'Qui est-ce ?',dire:'Qui est-ce ?',scene:`<img src="${photo}" alt="">`,classe:niv>=3?'pile':'',choix:melange([p,...autres]).map(x=>({html:esc(x.nom),dire:x.nom,ok:x===p})),fin:[cEst(p)],son:p.son});
+  const autres=melange(g.filter(x=>x!==p&&x.nom!==p.nom)).slice(0,nbFaux(niv>=3?2:1));
+  const question=()=>{if(Math.random()<.5)choixUnique(k,{titre:'Qui est-ce ?',dire:'Qui est-ce ?',scene:`<img src="${photo}" alt="">`,classe:niv>=3&&!E.geant?'pile':'',choix:melange([p,...autres]).map(x=>({html:esc(x.nom),dire:x.nom,ok:x===p})),fin:[cEst(p)],son:p.son});
     else choixUnique(k,{titre:`Où est ${esc(p.nom)} ?`,dire:`Où est ${p.nom} ? ${T('Touche la photo.','Touchez la photo.')}`,classe:'haut',choix:melange([p,...autres]).map(x=>({html:`<img class="ph" src="${x===p?photo:src(x.photos[0])}" alt="">`,ok:x===p})),fin:[cEst(p)],son:p.son})};
   if(niv>1)return question();
   /* Au niveau facile, on présente d'abord la personne. */
   app.innerHTML=barre()+`<div class="question">${esc(cEst(p))}</div><div class="scene"><img src="${photo}" alt=""></div>${SUITE.replace(' attend','')}`;
   const lire=async()=>{if(await dis(cEst(p))&&p.son)await joue(p.son,parole)};brancheBarre(lire);$('.suite').onclick=()=>{va('jeu');question()};lire()}
 
-function jeuImage(k,niv){const x=tire('image',IMAGES,i=>i[1]);const ch=melange([x,...melange(IMAGES.filter(i=>i!==x)).slice(0,[1,2,3][niv-1])]);
+function jeuImage(k,niv){const x=tire('image',IMAGES,i=>i[1]);const ch=melange([x,...melange(IMAGES.filter(i=>i!==x)).slice(0,nbFaux(niv))]);
   const fin=maj(x[1])+'.';choixUnique(k,{titre:`Où est ${x[1]} ?`.replace('Où est les','Où sont les'),dire:`Où est ${x[1]} ?`.replace('Où est les','Où sont les'),classe:'haut',choix:ch.map(i=>({html:`<span class="emo">${i[0]}</span>`,ok:i===x})),fin:[fin]})}
-function jeuEnsemble(k,niv){const x=tire('ens',ENSEMBLE,i=>i[1]),ch=melange([x,...melange(ENSEMBLE.filter(i=>i!==x&&i[2]!==x[2]&&i[2]!==x[0])).slice(0,niv)]).slice(0,4);
+function jeuEnsemble(k,niv){const x=tire('ens',ENSEMBLE,i=>i[1]),ch=melange([x,...melange(ENSEMBLE.filter(i=>i!==x&&i[2]!==x[2]&&i[2]!==x[0])).slice(0,nbFaux(niv))]).slice(0,4);
   choixUnique(k,{titre:`<span class="gemo">${x[0]}</span><br>${x[1]} va avec…`,dire:`${x[1]} va avec…`,classe:'haut',choix:ch.map(i=>({html:`<span class="emo">${i[2]}</span><b>${maj(i[3])}</b>`,dire:i[3],ok:i===x})),fin:[`${x[1]} va avec ${x[3]}.`]})}
-function jeuProverbes(k,niv){const x=tire('prov',PROVERBES,i=>i[1]),ch=melange([x,...melange(PROVERBES.filter(i=>i!==x&&i[0].replace(/,/,'')!==x[0].replace(/,/,''))).slice(0,niv>=3?2:1)]);
+function jeuProverbes(k,niv){const x=tire('prov',PROVERBES,i=>i[1]),ch=melange([x,...melange(PROVERBES.filter(i=>i!==x&&i[0].replace(/,/,'')!==x[0].replace(/,/,''))).slice(0,nbFaux(niv>=3?2:1))]);
   choixUnique(k,{titre:`« ${x[0]} … »`,dire:x[0]+'…',classe:'pile prov',choix:ch.map(i=>({html:i[1],dire:i[1],ok:i===x})),fin:[x[0]+' '+x[1]+'.']})}
 
-function jeuPaires(k,niv){const n0=tour,ouvert=niv===1,nb=niv===2?2:3,g=gens();
+function jeuPaires(k,niv){const n0=tour,ouvert=niv===1,nb=niv===2||E.geant?2:3,g=gens();
   const avecPhotos=g!==EXEMPLES&&g.length>=nb&&Math.random()<.7;
   const im=avecPhotos?melange(g).slice(0,nb).map(p=>({id:p.id,html:`<img src="${src(p.photos[0])}" alt="">`,nom:p.nom})):melange(IMAGES).slice(0,nb).map(i=>({id:i[1],html:i[0],nom:i[1]}));
   const cs=melange([...im,...im]),col=nb===2?2:3;
@@ -173,8 +191,8 @@ function jeuPaires(k,niv){const n0=tour,ouvert=niv===1,nb=niv===2?2:3,g=gens();
   brancheBarre(()=>{lire();attente()});lire();attente()}
 
 const PAYSAGE='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><rect width="600" height="600" fill="#8fd0ff"/><circle cx="480" cy="110" r="65" fill="#ffd21f"/><path d="M0 400q150-90 300-20t300-30v250H0z" fill="#58b04a"/><rect x="150" y="280" width="220" height="190" fill="#fff"/><path d="M125 290l135-130 135 130z" fill="#c62828"/><rect x="230" y="370" width="60" height="100" fill="#6d3b1a"/><rect x="170" y="310" width="50" height="50" fill="#1976d2"/><rect x="300" y="310" width="50" height="50" fill="#1976d2"/><rect x="480" y="340" width="26" height="130" fill="#6d3b1a"/><circle cx="493" cy="310" r="75" fill="#1f7a33"/><g fill="#e91e63"><circle cx="70" cy="530" r="24"/><circle cx="420" cy="540" r="24"/></g><g fill="#ffeb3b"><circle cx="190" cy="550" r="24"/><circle cx="540" cy="520" r="24"/></g></svg>');
-function jeuPuzzle(k,niv){const n0=tour,g=gens(),p=g===EXEMPLES||Math.random()<.5?null:tire('puz',g,x=>x.id),tab=p?null:niv===1&&Math.random()<.25?['','Une jolie maison']:tire('tab',TABLEAUX.filter(x=>niv<3||x[0]!=='perle'),x=>x[0]),img=p?src(melange(p.photos)[0]):tab[0]?`img/${tab[0]}.jpg`:PAYSAGE,titre=p?cEst(p):tab[1]+'.';
-  const n=niv===3?3:2,tot=n*n,ordre=melange([...Array(tot).keys()]),nbCh=niv===1?2:3;let faute=0,etape=0;
+function jeuPuzzle(k,niv){const n0=tour,g=gens(),p=g===EXEMPLES||Math.random()<.5?null:tire('puz',g,x=>x.id),tab=p?null:niv===1&&Math.random()<.25?['','Une jolie maison']:tire('tab',TABLEAUX.filter(x=>(niv<3&&!E.geant)||x[0]!=='perle'),x=>x[0]),img=p?src(melange(p.photos)[0]):tab[0]?`img/${tab[0]}.jpg`:PAYSAGE,titre=p?cEst(p):tab[1]+'.';
+  const n=niv===3&&!E.geant?3:2,tot=n*n,ordre=melange([...Array(tot).keys()]),nbCh=niv===1||E.geant?2:3;let faute=0,etape=0;
   const fond=i=>`background-image:url('${img.replace(/'/g,'%27')}');background-size:${n*100}% ${n*100}%;background-position:${(i%n)*100/(n-1)}% ${(i/n|0)*100/(n-1)}%`;
   app.innerHTML=barre()+`<div class="question">Quel morceau va ici ?</div><div class="zone"><div class="scene"><div class="plateau"><div class="modele" style="background-image:url('${img.replace(/'/g,'%27')}')"></div><div class="cases" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${'<i></i>'.repeat(tot)}</div></div></div><div class="pieces"></div></div>${SUITE}`;
   const cases=[...app.querySelectorAll('.plateau i')],bac=$('.pieces');
@@ -188,18 +206,18 @@ function jeuPuzzle(k,niv){const n0=tour,g=gens(),p=g===EXEMPLES||Math.random()<.
   pose();brancheBarre(()=>{lire();attente()});lire();attente()}
 
 function jeuQuiz(k,niv){const x=tire('quiz',QUIZ,i=>i[0]),q=x[0].replace(/ \?/,' ?');
-  choixUnique(k,{titre:q,dire:x[0],classe:'pile prov',choix:melange([x[1],...melange(x[2]).slice(0,niv>=2?2:1)]).map(c=>({html:c,dire:c,ok:c===x[1]})),fin:[x[3]]})}
+  choixUnique(k,{titre:q,dire:x[0],classe:'pile prov',choix:melange([x[1],...melange(x[2]).slice(0,nbFaux(niv>=2?2:1))]).map(c=>({html:c,dire:c,ok:c===x[1]})),fin:[x[3]]})}
 function jeuRecette(k,niv){const x=tire('rec',RECETTES,i=>i[0]),bon=melange(x[1])[0],noms=x[1].map(i=>i[1]),pour=`Pour ${x[0]}, il faut :`;
   const faux=niv===1?PAS_CUISINE:RECETTES.flatMap(z=>z[1]).filter((i,n,t)=>!noms.includes(i[1])&&t.findIndex(j=>j[1]===i[1])===n);
   app.innerHTML=barre()+`<div class="question">${pour}</div><div class="liste ingr">${x[1].map(i=>`<div><span>${i[0]}</span>${maj(i[1])}</div>`).join('')}</div>${SUITE.replace(' attend','')}`;
   const lire=()=>dis(pour,noms.join(', ')+'.');brancheBarre(lire);lire();const n0=tour;plusTard(()=>n0===tour&&lire(),25000);
-  $('.suite').onclick=()=>{va('jeu');const q=`Que faut-il pour ${x[0]} ?`;choixUnique(k,{titre:q.replace(/ \?/,' ?'),dire:q,classe:'haut',choix:melange([bon,...melange(faux).slice(0,niv)]).map(i=>({html:`<span class="emo">${i[0]}</span><b>${maj(i[1])}</b>`,dire:i[1],ok:i===bon})),fin:[`Pour ${x[0]}, il faut ${noms.slice(0,2).join(', ')} et ${noms[2]}.`]})}}
+  $('.suite').onclick=()=>{va('jeu');const q=`Que faut-il pour ${x[0]} ?`;choixUnique(k,{titre:q.replace(/ \?/,' ?'),dire:q,classe:'haut',choix:melange([bon,...melange(faux).slice(0,nbFaux(niv))]).map(i=>({html:`<span class="emo">${i[0]}</span><b>${maj(i[1])}</b>`,dire:i[1],ok:i===bon})),fin:[`Pour ${x[0]}, il faut ${noms.slice(0,2).join(', ')} et ${noms[2]}.`]})}}
 function jeuIntrus(k,niv){const a=tire('int',FAMILLES,i=>i[0]),b=melange(FAMILLES.filter(i=>i!==a))[0],n=b[1].length*Math.random()|0;
   const ia=melange([...a[1].keys()]),memes=niv===1?[ia[0],ia[0],ia[0]]:ia.slice(0,3);
   choixUnique(k,{titre:'Lequel est différent ?',dire:T('Lequel est différent des autres ? Touche-le.','Lequel est différent des autres ? Touchez-le.'),classe:'haut',choix:melange([...memes.map(i=>({html:`<span class="emo">${a[1][i]}</span>`})),{html:`<span class="emo">${b[1][n]}</span>`,ok:true}]),fin:[`${maj(b[2][n])}. Les autres sont ${a[0]}.`.replace(/(chat|chien|cheval|vache|lapin|cochon)\. Les/,'$1. Les')]})}
 const NB=['zéro','un','deux','trois','quatre','cinq','six','sept','huit'];
-function jeuCompter(k,niv){const max=[3,5,8][niv-1],n=1+Math.random()*max|0,o=tire('cpt',[['🎈','ballon'],['🌹','rose'],['🍎','pomme'],['🐥','poussin'],['⭐','étoile'],['🕯️','bougie']],i=>i[1]);
-  const autres=melange([...Array(max+1).keys()].filter(i=>i&&i!==n)).slice(0,niv===1?1:2),t=`Combien ${/^é/.test(o[1])?'d’':'de '}${o[1]}s ?`;
+function jeuCompter(k,niv){const max=(E.geant?[3,4,5]:[3,5,8])[niv-1],n=1+Math.random()*max|0,o=tire('cpt',[['🎈','ballon'],['🌹','rose'],['🍎','pomme'],['🐥','poussin'],['⭐','étoile'],['🕯️','bougie']],i=>i[1]);
+  const autres=melange([...Array(max+1).keys()].filter(i=>i&&i!==n)).slice(0,nbFaux(niv===1?1:2)),t=`Combien ${/^é/.test(o[1])?'d’':'de '}${o[1]}s ?`;
   const fem=n===1&&/rose|pomme|étoile|bougie/.test(o[1])?'une':NB[n];
   choixUnique(k,{titre:t.replace(/ \?/,' ?'),dire:t,scene:`<span class="compte c${n>4?'p':''}">${o[0].repeat(n)}</span>`,classe:'nombres',choix:[n,...autres].sort((a,b)=>a-b).map(i=>({html:String(i),dire:NB[i],ok:i===n})),fin:[`Il y a ${fem} ${o[1]}${n>1?'s':''}.`]})}
 
@@ -207,7 +225,7 @@ function jeuCompter(k,niv){const max=[3,5,8][niv-1],n=1+Math.random()*max|0,o=ti
 function jeuBallons(k){const n0=tour,cs=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#f06292'];let reste=6;
   app.innerHTML=barre()+`<div class="question">${T('Touche','Touchez')} les ballons</div><div class="ciel">${melange(cs).map((c,i)=>`<button class="ballon" style="left:${2+(i%3)*33}%;top:${i<3?1:51}%;animation-delay:-${i*1.3}s" aria-label="ballon"><svg viewBox="0 0 100 130"><path d="M50 100q-8 14 2 28" fill="none" stroke="#777" stroke-width="3"/><ellipse cx="50" cy="50" rx="46" ry="50" fill="${c}"/><path d="M42 100h16l-8-9z" fill="${c}"/><ellipse cx="34" cy="30" rx="9" ry="14" fill="#fff" opacity=".6"/></svg></button>`).join('')}</div>${SUITE}`;
   const lire=()=>dis(T('Touche les ballons pour les faire éclater.','Touchez les ballons pour les faire éclater.'));brancheBarre(lire);lire();
-  app.querySelectorAll('.ballon').forEach(b=>b.onpointerdown=()=>{if(b.classList.contains('pop'))return;b.classList.add('pop');carillon();reste--;if(reste)dis(reste===1?'Encore un !':NB[6-reste]);else if(n0===tour)fini(k,true,['Tous les ballons ont éclaté.'])})}
+  app.querySelectorAll('.ballon').forEach(b=>b.onpointerdown=()=>{if(b.classList.contains('pop'))return;b.classList.add('pop');carillon();reste--;if(reste)dis(reste===1?'Encore un !':maj(NB[6-reste]));else if(n0===tour)fini(k,true,['Tous les ballons ont éclaté.'])})}
 function jeuColoriage(k){const d=tire('col',DESSINS,x=>DESSINS.indexOf(x));let c=COULEURS[0];
   app.innerHTML=barre()+`<div class="zone"><div class="scene"><svg class="dessin" viewBox="0 0 600 600">${d.join('')}</svg></div><div class="palette">${COULEURS.map((x,i)=>`<button data-c="${i}" class="${i?'':'pris'}" style="background:${x[0]}" aria-label="${x[1]}"></button>`).join('')}</div></div><button class="suite">Autre dessin ➜</button>`;
   const lire=()=>dis(T('Choisis une couleur, puis touche le dessin.','Choisissez une couleur, puis touchez le dessin.'));brancheBarre(lire);lire();let touche=false;
@@ -215,6 +233,22 @@ function jeuColoriage(k){const d=tire('col',DESSINS,x=>DESSINS.indexOf(x));let c
   app.querySelectorAll('[data-z]').forEach(z=>z.addEventListener('click',()=>{z.setAttribute('fill',c[0]);if(!touche){touche=true;note(k,true)}}));
   $('.suite').onclick=()=>suivant(k)}
 
+/* ---------- toucher tolérant ----------
+   L'iPad ignore un appui qui glisse, qui dure, ou quand un autre doigt repose sur l'écran.
+   Ici tout appui compte : on retient le bouton visé (ou le plus proche), et on l'active au lever du doigt ou après une demi-seconde. */
+const PROCHE=60,appuis=new Map();let verrou=0,dernierDoigt=0;
+function vise(e){const d=e.target.closest?.('button,[data-z]');if(d)return d;let mieux=null,min=PROCHE;
+  for(const b of app.querySelectorAll('button')){const r=b.getBoundingClientRect();if(!r.width||getComputedStyle(b).visibility==='hidden')continue;const x=Math.max(r.left-e.clientX,0,e.clientX-r.right),y=Math.max(r.top-e.clientY,0,e.clientY-r.bottom),q=Math.hypot(x,y);if(q<min){min=q;mieux=b}}return mieux}
+function active(id){const a=appuis.get(id);if(!a)return;appuis.delete(id);clearTimeout(a.t);a.b.classList.remove('appui');
+  if(!a.b.isConnected||Date.now()<verrou)return;const avant=tour;a.b.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(tour!==avant)verrou=Date.now()+(window.GARDE??450)}
+app.addEventListener('pointerdown',e=>{dernierDoigt=Date.now();if(e.button>0)return;const b=vise(e);if(!b||Date.now()<verrou)return;b.classList.add('appui');
+  /* la date garde son appui long de 3 secondes, réservé à la famille */
+  appuis.set(e.pointerId,{b,t:b.id==='jour'?0:setTimeout(()=>active(e.pointerId),500)})});
+addEventListener('pointerup',e=>{dernierDoigt=Date.now();reveille();active(e.pointerId)});
+addEventListener('pointercancel',e=>{dernierDoigt=Date.now();active(e.pointerId)});
+app.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-dernierDoigt<1200){e.stopImmediatePropagation();e.preventDefault()}},true);
+app.addEventListener('contextmenu',e=>e.preventDefault());
+app.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 addEventListener('pointerdown',()=>{dernier=Date.now();reveille()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)tais();else if(ecran!=='famille')accueil()});
 if(synth)synth.getVoices();

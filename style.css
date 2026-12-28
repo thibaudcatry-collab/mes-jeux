@@ -132,3 +132,45 @@ button{border:0;cursor:pointer}
 .choix.prov button{font-size:9.6vmin}
 @media (orientation:landscape){.question.longue{font-size:7vmin}.choix.nombres button{font-size:11vmin;min-height:0}.liste button{min-height:88px}.tuile span{font-size:10vmin}.reponse{font-size:9.5vmin}.reponse small{font-size:7vmin}}
 .choix.prov.n3 button{font-size:8.6vmin}
+/* appui : réponse visible tout de suite */
+#app,#app *{touch-action:none}
+.appui{outline:14px solid #ff6d00!important;outline-offset:-4px;transform:scale(.97)}
+/* vue très faible : jaune sur noir */
+body.noir{--fond:#000;--txt:#ffe500;--carte:#000;--bord:#ffe500;--bleu:#ffe500;--vert:#00a651;--or:#fff}
+.noir .plein,.noir .modes button+button{color:#000}
+.noir .suite,.noir .modes button:first-child{background:#00a651;color:#fff}
+.noir .choix.haut button,.noir .cartes button.vu,.noir .ingr>div{background:#fff;color:#000}
+.noir .cartes button{color:#000}
+.noir #jour .e{background:#ffe500;color:#000}
+.noir .tourde{background:#ffe500;color:#000}.noir .tourde.autre{background:#fff}
+.noir .choix button.lu,.noir .choix.haut button.lu{background:#fff;color:#000;outline:14px solid #ff6d00;outline-offset:-4px}
+.noir .scene>.emo,.noir .compte{background:#fff;border-radius:28px;padding:1vmin 2vmin}
+.noir .gemo{background:#fff;border-radius:20px;padding:0 2vmin;display:inline-block}
+.noir .tuile span{background:#fff;border-radius:20px;padding:0 1.5vmin}
+.noir .plateau{border-color:#ffe500}
+/* très grand */
+.geant #app{padding:10px;gap:12px}.geant .zone,.geant .choix,.geant .cartes,.geant .grille,.geant .liste,.geant .modes,.geant .barre{gap:12px}
+.geant #jour .j{font-size:20vmin}.geant #jour .d{font-size:9.4vmin}.geant #jour .h{font-size:18vmin}.geant #jour .e{font-size:8vmin}
+.geant .gros{font-size:15vmin}.geant .gros.deux{font-size:11.4vmin}.geant .autres{font-size:8.4vmin!important}
+.geant .barre button{height:84px;font-size:42px}
+.geant .tuile{font-size:7.6vmin}.geant .tuile span{font-size:17vmin}
+.geant .liste button{font-size:10.5vmin}.geant .reponse{font-size:13vmin;line-height:1.15}.geant .reponse small{font-size:9vmin}
+.geant .question{font-size:11.5vmin;line-height:1.05}.geant .question.longue{font-size:9.6vmin}
+.geant .choix button{font-size:12vmin;border-width:8px;min-height:19vmin}
+.geant .choix.prov button{font-size:13vmin;overflow-wrap:anywhere}
+.geant .choix.haut b{font-size:min(9vmin,17cqh,14.5cqw)}.geant .ingr>div{font-size:10.5vmin}
+.geant .choix.nombres button{font-size:22vmin}.geant .compte{font-size:27vmin}
+.geant .suite{height:128px;font-size:66px}.geant .suite.attend{display:none}
+.geant .pieces button{width:33vmin;height:33vmin}
+.geant .choix.haut .ph{border-radius:10px}.geant .choix.haut button{padding:4px}
+@media (orientation:portrait){.geant .choix.haut.n2:not(.mots){flex-direction:column;flex-wrap:nowrap}.geant .choix.haut.n2:not(.mots) button{flex:1;width:100%;height:auto}}
+@media (orientation:landscape){.geant #jour .j{font-size:17vmin}.geant #jour .d{font-size:8vmin}.geant #jour .h{font-size:14vmin}.geant #jour .e{font-size:7vmin}
+ .geant .barre button{height:68px;font-size:38px}.geant .suite{height:96px;font-size:54px}.geant .question{font-size:10vmin}.geant .question.longue{font-size:8vmin}
+ .geant .tuile{font-size:7.6vmin}.geant .tuile span{font-size:15vmin}.geant .choix.nombres button{font-size:20vmin}.geant .pieces button{width:29vmin;height:29vmin}.geant .reponse{font-size:11vmin}.geant .modes button{height:88px;font-size:7vmin}.geant .ingr>div{font-size:9.5vmin}}
+.grille{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.geant .tuile{overflow:hidden}
+.geant .choix.prov button{font-size:12vmin}
+@media (orientation:landscape){.geant .tuile{flex-direction:column;font-size:8.4vmin;gap:0}.geant .tuile span{font-size:12vmin}
+ .geant .compte{font-size:21vmin}.geant .compte.cp{font-size:17vmin}
+ .geant .choix.haut.n4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.geant .choix.haut.n4 button{height:auto}
+ .geant .choix.prov button{font-size:10.5vmin}}
