@@ -1,0 +1,134 @@
+:root{--fond:#fff8e7;--txt:#111;--carte:#fff;--bord:#111;--bleu:#0b3d91;--vert:#0b6b2e;--or:#ffb300}
+body.sombre{--fond:#0b0f1a;--txt:#fff;--carte:#18213a;--bord:#fff;--bleu:#ffd54a;--vert:#2fbf62}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);color:var(--txt);font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;font-weight:700}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;padding:16px;gap:16px}
+.plein{background:var(--bleu);color:#fff;border-radius:28px}
+.sombre .plein{color:#111}
+/* accueil */
+#jour{flex:1.25;background:var(--carte);border:5px solid var(--bord);border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;gap:.6vmin;color:var(--txt)}
+#jour .j{font-size:13vmin;line-height:1}#jour .d{font-size:7vmin}#jour .h{font-size:12vmin;line-height:1.05;font-variant-numeric:tabular-nums}
+#jour .e{font-size:5.6vmin;line-height:1.2;margin-top:1vmin;padding:1.4vmin 2.4vmin;border-radius:20px;background:#ffe9a8;color:#111}
+.gros{display:flex;align-items:center;justify-content:center;gap:3vmin;font-size:9.5vmin;flex:.62;min-height:0}
+.gros.deux{background:var(--carte);color:var(--txt);border:5px solid var(--bord);border-radius:28px;font-size:7.6vmin;flex:.42}
+/* barre */
+.barre{display:flex;gap:16px;flex:none}
+.barre button{flex:1;height:92px;font-size:38px;background:var(--carte);color:var(--txt);border:4px solid var(--bord);border-radius:24px}
+/* menu */
+.grille{flex:1;display:grid;gap:16px;min-height:0;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.tuile{background:var(--carte);border:5px solid var(--bord);border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:6vmin;line-height:1.1;padding:8px;min-height:0}
+.tuile span{font-size:13vmin;line-height:1.15}
+.liste{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto}
+.liste button{flex:1;min-height:118px;font-size:6.2vmin;background:var(--carte);color:var(--txt);border:5px solid var(--bord);border-radius:28px;padding:8px 20px}
+.reponse{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:9vmin;line-height:1.25;background:var(--carte);border:5px solid var(--bord);border-radius:32px;padding:24px;overflow:auto}
+/* jeu */
+.question{flex:none;text-align:center;font-size:7.6vmin;line-height:1.15}
+.scene{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.scene>img{max-width:100%;max-height:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:28px;border:5px solid var(--bord)}
+.scene .emo{font-size:30vmin;line-height:1.1}
+.choix{flex:none;display:flex;gap:16px;justify-content:center}
+.choix.haut{flex:1;min-height:0;flex-wrap:wrap}
+.choix button{flex:1 1 0;min-width:0;min-height:15vmin;font-size:7.4vmin;line-height:1.12;background:var(--carte);color:var(--txt);border:6px solid var(--bord);border-radius:28px;padding:10px;transition:opacity .4s,transform .3s}
+.choix.pile{flex-direction:column}.choix.pile button{flex:none}
+.choix.haut button{flex:1 1 40%;height:calc(50% - 8px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-size:5.4vmin}
+.choix.haut.n2 button{height:100%}
+.choix .ph{width:100%;height:100%;object-fit:cover;border-radius:18px;pointer-events:none}
+.choix .emo{font-size:24vmin;line-height:1.15}
+.choix button.lu{background:#ffe082;color:#111}
+.choix button.non{opacity:.18}
+.choix button.oui,.oui{background:var(--vert)!important;color:#fff!important;border-color:var(--vert)!important;outline:8px solid var(--or)}
+.aide{animation:aide 1.3s infinite}
+@keyframes aide{50%{box-shadow:0 0 0 14px var(--or);transform:scale(1.02)}}
+.suite{flex:none;height:120px;font-size:56px;background:var(--vert);color:#fff;border-radius:28px}
+.suite.attend{visibility:hidden}
+/* paires */
+.cartes{flex:1;min-height:0;display:grid;gap:16px}
+.cartes button{min-width:0;min-height:0;background:var(--bleu);border:6px solid var(--bord);border-radius:28px;overflow:hidden;padding:0;font-size:22vmin;display:flex;align-items:center;justify-content:center;color:#fff}
+.cartes button.vu{background:var(--carte)}
+.cartes button.sel{outline:12px solid var(--or)}
+.cartes button.fait{outline:10px solid var(--vert);opacity:.75}
+.cartes img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* puzzle */
+.plateau{position:relative;height:100%;aspect-ratio:1;max-width:100%;display:grid;gap:4px;background:var(--bord);border:5px solid var(--bord);border-radius:12px;overflow:hidden}
+.plateau i{background-color:#c9c3b4}
+.plateau i.trou{background:#ffe082;animation:trou 1.4s infinite}
+@keyframes trou{50%{background:#ffb300}}
+.pieces{flex:none;display:flex;gap:28px;justify-content:center}
+.pieces button{width:27vmin;height:27vmin;border:6px solid var(--bord);border-radius:20px;background-color:#ccc;transition:opacity .4s}
+.pieces button.non{opacity:.18}
+.nuit{background:#05070d!important;color:#e9d9a6!important;border-color:#333!important}
+/* famille */
+#famille{position:fixed;inset:0;background:#f4f4f6;color:#111;overflow:auto;padding:20px;font-weight:500;font-size:19px;z-index:5}
+#famille *{-webkit-user-select:auto;user-select:auto}
+#famille h1{font-size:30px;margin:0 0 12px}#famille h2{font-size:23px;margin:0 0 10px}
+#famille section{background:#fff;border-radius:16px;padding:18px;margin:0 auto 16px;max-width:860px}
+#famille .tete{max-width:860px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center}
+#famille button{background:#0b3d91;color:#fff;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:600}
+#famille button.b2{background:#e6e8ef;color:#111}#famille button.sup{background:#fde4e1;color:#a11}
+#famille input,#famille select,#famille textarea{width:100%;padding:12px;border:1px solid #aaa;border-radius:10px;margin:4px 0 12px;background:#fff;font-size:19px}
+#famille input[type=range]{padding:0}
+#famille .l{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e3e3e3;flex-wrap:wrap}
+#famille .l>div{flex:1;min-width:150px}#famille .l img{width:70px;height:70px;object-fit:cover;border-radius:12px}
+#famille small{color:#555;font-weight:400}#famille .bts{display:flex;gap:10px;flex-wrap:wrap}
+#famille canvas{width:320px;height:320px;border-radius:14px;touch-action:none;display:block;margin:8px 0;background:#ddd}
+.avis{background:#fff1c2!important}
+.question .gemo{font-size:19vmin;line-height:1.1}
+.choix.haut button{container-type:size}
+.choix.haut .emo{font-size:min(62cqh,62cqw);line-height:1.1}
+.choix.haut .emo:not(:only-child){font-size:min(48cqh,62cqw)}
+@media (orientation:landscape){.choix.haut{flex-wrap:nowrap}.choix.haut button{flex:1 1 0;height:100%}.question .gemo{font-size:15vmin}.question .gemo+br{display:none}.suite{height:96px;font-size:48px}.barre button{height:78px}}
+/* très grand pour une vue faible */
+#jour .j{font-size:17vmin}#jour .d{font-size:8.4vmin}#jour .h{font-size:15vmin}#jour .e{font-size:7vmin}
+.gros{font-size:12vmin}.gros.deux{font-size:9.2vmin}
+.barre button{font-size:44px}
+.tuile{font-size:7.1vmin}
+.liste button{font-size:7.8vmin;line-height:1.1}
+.reponse{font-size:11vmin}
+.question{font-size:9vmin}
+.zone{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}
+.choix button{font-size:9vmin}
+.choix.haut b{font-size:min(7vmin,17cqh,15cqw);line-height:1.05}
+.choix .ph,.cartes img{object-fit:contain}
+.choix.haut .emo{font-size:min(70cqh,78cqw)}.choix.haut .emo:not(:only-child){font-size:min(46cqh,62cqw)}
+.choix.prov{flex:1;min-height:0}.choix.prov button{flex:1;font-size:10.5vmin}
+@media (orientation:landscape){
+ #jour .j{font-size:15vmin}#jour .d{font-size:7.4vmin}#jour .h{font-size:13vmin}#jour .e{font-size:6.2vmin;margin:0;padding:.6vmin 2vmin}
+ .tuile{flex-direction:row;gap:2vmin;font-size:7.4vmin}
+ .zone{flex-direction:row}.zone>.scene{flex:1}.zone>.scene+.choix{flex:1;flex-direction:column}.zone>.scene+.choix button{flex:1}
+ .pieces{flex:.75;flex-wrap:wrap;align-content:center;gap:18px}.pieces button{width:25vmin;height:25vmin}
+ .zone>.choix{flex:1}
+}
+.tuile span{white-space:nowrap}
+@media (orientation:landscape){.tuile span{font-size:11vmin}.tuile{font-size:6.6vmin}}
+.modes{display:flex;gap:16px;flex:none}.modes button{flex:1.5;height:112px;font-size:6vmin;border-radius:28px;background:var(--vert);color:#fff}.modes button+button{flex:1;background:var(--bleu)}.sombre .modes button+button{color:#111}
+.autres{flex:none!important;height:104px;font-size:6.6vmin!important}
+.tourde{flex:none;text-align:center;font-size:7.4vmin;padding:6px;border-radius:22px;background:#ffd54a;color:#111}.tourde.autre{background:#b3e5fc}
+.liste.humeur button span,.ingr span{font-size:17vmin;line-height:1.1;margin-right:4vmin}.liste.humeur button{display:flex;align-items:center;justify-content:center;font-size:9vmin}
+.ingr>div{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:8.6vmin;background:var(--carte);border:5px solid var(--bord);border-radius:28px;line-height:1.05}
+.reponse small{font-size:8vmin;font-weight:600}
+.compte{font-size:22vmin;line-height:1.15;text-align:center;max-width:100%;overflow-wrap:anywhere}.compte.cp{font-size:17vmin}
+.choix.nombres button{font-size:17vmin}
+.ciel{flex:1;position:relative;min-height:0;background:#bfe6ff;border-radius:28px;overflow:hidden}
+.ballon{position:absolute;width:30%;height:47%;background:none;padding:0;animation:flotte 7s ease-in-out infinite alternate;transition:opacity .25s}.ballon svg{width:100%;height:100%;pointer-events:none}
+.ballon.pop{opacity:0;pointer-events:none}
+@keyframes flotte{from{transform:translate(-2%,-3%)}to{transform:translate(5%,5%)}}
+.dessin{height:100%;max-width:100%;aspect-ratio:1;border:5px solid #111;border-radius:20px;background:#fff}
+.palette{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.palette button{height:13.5vmin;border-radius:22px;border:5px solid #111}.palette .pris{outline:9px solid var(--or);outline-offset:1px;transform:scale(.94)}
+.case{display:block;padding:10px 0;border-top:1px solid #eee}#famille .case input{width:26px;height:26px;margin:0 10px 0 0;vertical-align:middle}
+@media (orientation:landscape){.modes button{height:84px}.autres{height:80px}.palette{flex:.6;grid-template-columns:1fr 1fr;align-content:center}.palette button{height:19vmin}.tourde{font-size:5.4vmin;padding:2px}.liste.humeur button span,.ingr span{font-size:13vmin}.compte{font-size:19vmin}.compte.cp{font-size:15vmin}.menu3 .tuile span{font-size:9vmin}}
+.plateau{display:block;background:#fff}
+.modele,.cases{position:absolute;inset:0}.modele{background-size:100% 100%;opacity:.38}
+.cases{display:grid;gap:4px}
+.plateau i{background-color:transparent;outline:3px solid #111}
+.plateau i.trou{background:transparent;outline:none;border:14px solid #ffb300;animation:trou 1.4s infinite;z-index:1}
+@keyframes trou{50%{border-color:#d50000;background:#ffe08266}}
+.tuile{font-size:6.3vmin}.tuile:not(:has(.x)){white-space:nowrap}.tuile span{font-size:11vmin}
+.question.longue{font-size:7.6vmin}
+.reponse small{line-height:1.2;display:inline-block;margin-top:2vmin}
+.choix.prov button{font-size:9.6vmin}
+@media (orientation:landscape){.question.longue{font-size:7vmin}.choix.nombres button{font-size:11vmin;min-height:0}.liste button{min-height:88px}.tuile span{font-size:10vmin}.reponse{font-size:9.5vmin}.reponse small{font-size:7vmin}}
+.choix.prov.n3 button{font-size:8.6vmin}
