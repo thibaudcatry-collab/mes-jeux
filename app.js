@@ -36,10 +36,16 @@ const clip=k=>E.clips[k]||index?.[k];
 function morceaux(t){if(E.voix)return null;const k=cleVoix(t);if(clip(k))return[clip(k)];
   const m=t.split(/[.!?:,…]+(?:[\s\u00a0]+|$)/).map(cleVoix).filter(Boolean);return m.length&&m.every(clip)?m.map(clip):null}
 let volume=null;
+/* Ralentit sans changer le timbre : on recolle de petits morceaux de son là où ils se ressemblent le plus. */
+function ralentis(b,v){if(Math.abs(v-1)<.02)return b;const x=b.getChannelData(0),sr=b.sampleRate,N=Math.round(sr*.034)&~1,H=N/2,S=Math.round(sr*.009),nb=Math.floor((x.length-N-S)/(H*v));if(nb<2)return b;
+  const y=new Float32Array(nb*H+N),w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  let p=0;for(let k=0;k<nb;k++){if(k){const but=Math.round(k*H*v),suite=p+H;let m=-Infinity,mp=but;for(let d=-S;d<=S;d+=3){const q=but+d;if(q<0||q+N>x.length||suite+H>x.length)continue;let c=0,e=1e-6;for(let i=0;i<H;i+=4){c+=x[q+i]*x[suite+i];e+=x[q+i]*x[q+i]}c/=Math.sqrt(e);if(c>m){m=c;mp=q}}p=mp}
+    for(let i=0;i<N&&p+i<x.length;i++)y[k*H+i]+=x[p+i]*(k===0&&i<H?1:w[i])}
+  const o=ac.createBuffer(1,y.length,sr);o.copyToChannel(y,0);return o}
 async function enregistre(l,n){reveille();if(!ac)return false;try{if(ac.state!=='running')await Promise.race([ac.resume(),pause(400)]);if(ac.state!=='running')return false;
-  for(const c of l){const b=await ac.decodeAudioData(c instanceof ArrayBuffer?c.slice(0):paquet.slice(c[0],c[0]+c[1]));if(n!==parole)return true;
+  for(const c of l){const b=ralentis(await ac.decodeAudioData(c instanceof ArrayBuffer?c.slice(0):paquet.slice(c[0],c[0]+c[1])),E.vitesse*1.08);if(n!==parole)return true;
     await new Promise(fin=>{const s=source=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1;if(!volume){volume=ac.createGain();volume.gain.value=1.25;const c=ac.createDynamicsCompressor();volume.connect(c).connect(ac.destination)}s.connect(volume);s.onended=fin;s.start();setTimeout(fin,b.duration*1000+600)});
-    if(n!==parole)return true;await pause(60)}
+    if(n!==parole)return true;await pause(220)}
   return true}catch(e){console.warn('voix',e);return false}}
 /* Rend true si la phrase est allée au bout, false si on l'a coupée. */
 async function phrase(t,n){
@@ -107,7 +113,7 @@ function reponse(x){va('reponse');const r=x.r();app.innerHTML=barre()+`<div clas
 /* ---------- jeux ---------- */
 const JEUX={qui:['👪','Qui est-ce ?',jeuQui],vie:['💛','Ma vie',jeuVie],paires:['🍎🍎','Les paires',jeuPaires],puzzle:['🧩','Le puzzle',jeuPuzzle],quiz:['❓','Le quiz',jeuQuiz],gym:['🙆','Gym douce',jeuGym],proverbes:['📜','Les proverbes',jeuProverbes],recette:['🍲','La recette',jeuRecette],coloriage:['🎨','Le coloriage',jeuColoriage],ballons:['🎈','Les ballons',jeuBallons],image:['🔎','Trouve l’image',jeuImage],ensemble:['🤝','Qui va avec ?',jeuEnsemble],intrus:['🤔','L’intrus',jeuIntrus],compter:['🔢','Compter',jeuCompter]};
 const actifs=()=>Object.keys(JEUX).filter(k=>!E.caches.includes(k)&&(k!=='vie'||E.vie.length));
-function menu(page=0){seance=null;va('menu');const ks=actifs(),pp=E.geant?4:6,nb=Math.ceil(ks.length/pp);if(page>=nb)page=0;
+function menu(page=0){seance=null;parties=0;va('menu');const ks=actifs().filter(k=>k!=='gym'),pp=E.geant?4:6,nb=Math.ceil(ks.length/pp);if(page>=nb)page=0;
   app.innerHTML=barre()+`<div class="modes"><button id="m-s">☀️ Séance du jour</button><button id="m-d">👥 À deux</button></div><div class="grille">${ks.slice(page*pp,page*pp+pp).map(k=>`<button class="tuile" data-k="${k}"><span>${JEUX[k][0]}</span>${JEUX[k][1]}</button>`).join('')}</div>${nb>1?'<button class="gros deux autres" id="m-p">Autres jeux ➜</button>':''}`;
   const lire=()=>dis(T('Choisis un jeu.','Choisissez un jeu.'));brancheBarre(lire);
   $('#m-s').onclick=commence;$('#m-d').onclick=avecQui;if(nb>1)$('#m-p').onclick=()=>menu(page+1);
@@ -115,8 +121,9 @@ function menu(page=0){seance=null;va('menu');const ks=actifs(),pp=E.geant?4:6,nb
 /* ---------- séance guidée et jeu à deux ---------- */
 const EN_SEANCE=['qui','vie','quiz','image','proverbes','ensemble','puzzle','recette','paires','intrus','compter'],A_DEUX=['qui','quiz','proverbes','ensemble','image','intrus','compter'];
 function programme(liste,n){const ok=liste.filter(k=>actifs().includes(k)),b=ok.length?ok:['image'];let r=[];while(r.length<n){const m=melange(b);if(r.length&&m.length>1&&m[0]===r.at(-1))m.push(m.shift());r.push(...m)}return r.slice(0,n)}
-/* Une pause pour bouger au milieu et à la fin. */
-const avecGym=l=>actifs().includes('gym')?[...l.slice(0,3),'gym',...l.slice(3),'gym']:l;
+/* On finit toujours en bougeant un peu ; hors séance, un exercice vient après cinq parties. */
+const avecGym=l=>actifs().includes('gym')?[...l,'gym']:l;
+let parties=0,avantGym='';
 function commence(){va('humeur');app.innerHTML=barre()+`<div class="question">${T('Comment te sens-tu ?','Comment vous sentez-vous ?')}</div><div class="liste humeur">${[['😊','Bien'],['😐','Moyen'],['😔','Pas très bien']].map((h,i)=>`<button data-h="${i}"><span>${h[0]}</span>${h[1]}</button>`).join('')}</div>`;
   const lire=()=>dis(T('Comment te sens-tu aujourd’hui ?','Comment vous sentez-vous aujourd’hui ?'));brancheBarre(lire);lire();
   app.querySelectorAll('[data-h]').forEach(b=>b.onclick=async()=>{const h=+b.dataset.h;E.humeur[cleJour(new Date())]=h;const ks=Object.keys(E.humeur).sort();while(ks.length>60)delete E.humeur[ks.shift()];gardeDoux();b.classList.add('oui');
@@ -124,8 +131,8 @@ function commence(){va('humeur');app.innerHTML=barre()+`<div class="question">${
     seance={duo:'',i:0,liste:avecGym(programme(EN_SEANCE,6))};lance(seance.liste[0])})}
 function avecQui(){va('avec');const l=[...new Set(E.personnes.map(p=>p.nom))].slice(0,5);app.innerHTML=barre()+`<div class="question">Avec qui ?</div><div class="liste">${[...l,'Mon ami'].map(n=>`<button>${esc(n)}</button>`).join('')}</div>`;
   const lire=()=>dis(T('Avec qui joues-tu ?','Avec qui jouez-vous ?'));brancheBarre(lire);lire();
-  app.querySelectorAll('.liste button').forEach((b,i)=>b.onclick=()=>{seance={duo:l[i]||'l’ami',i:0,liste:programme(A_DEUX,8)};lance(seance.liste[0])})}
-function suivant(k){if(!seance)return lance(k);if(++seance.i<seance.liste.length)return lance(seance.liste[seance.i]);finSeance()}
+  app.querySelectorAll('.liste button').forEach((b,i)=>b.onclick=()=>{seance={duo:l[i]||'l’ami',i:0,liste:avecGym(programme(A_DEUX,8))};lance(seance.liste[0])})}
+function suivant(k){if(!seance){if(k==='gym')return avantGym?lance(avantGym):menu();if(++parties%5===0&&actifs().includes('gym')){avantGym=k;return lance('gym')}return lance(k)}if(++seance.i<seance.liste.length)return lance(seance.liste[seance.i]);finSeance()}
 function finSeance(){const duo=seance.duo;seance=null;va('fin');const p=E.prenom?` ${E.prenom}`:'';
   const conseil=melange([T('Et si tu buvais un verre d’eau ?','Et si vous buviez un verre d’eau ?'),T('Et si tu regardais un peu par la fenêtre ?','Et si vous regardiez un peu par la fenêtre ?'),T('Repose-toi un peu, tu l’as bien mérité.','Reposez-vous un peu, vous l’avez bien mérité.'),T('Étire doucement tes mains et tes épaules.','Étirez doucement vos mains et vos épaules.')])[0];
   const t=duo?`Bravo à tous les deux !`:`Bravo${p&&','+p} ! ${T('Tu as bien joué.','Vous avez bien joué.')}`;
