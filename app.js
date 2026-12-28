@@ -79,11 +79,12 @@ let ecran='accueil',tour=0,minuteurs=[],dernier=Date.now();
 const oublie=()=>{minuteurs.forEach(clearTimeout);minuteurs=[]};
 const plusTard=(f,ms)=>minuteurs.push(setTimeout(f,ms));
 /* Texte toujours entier : si un appareil dessine les lettres plus larges (texte en gras), on réduit juste ce qu'il faut. */
-function ajuste(){const z=document.createRange();app.querySelectorAll('button,.question,.tourde,.reponse,.ingr>div').forEach(e=>{if(!e.textContent.trim()||e.matches('.ballon')||e.querySelector('img,svg'))return;
-  const titre=e.matches('.question');if(titre)e.childNodes.forEach(n=>{if(n.nodeType===3&&/ [?!:»]/.test(n.data))n.data=n.data.replace(/ (?=[?!:»])/g,'\u00a0')});
+function ajuste(){const z=document.createRange();app.querySelectorAll('button,.question,.tourde,.reponse,.ingr>div').forEach(e=>{if(!e.clientWidth||!e.textContent.trim()||e.matches('.ballon')||e.querySelector('img,svg'))return;
+  const titre=e.matches('.question');if(titre)e.childNodes.forEach(n=>{if(n.nodeType===3&&/ [?!:»]|(petite?|belle|beau)-/i.test(n.data))n.data=n.data.replace(/ (?=[?!:»])/g,'\u00a0').replace(/(petite?|belle|beau)-(?=fil|m[èe]re|p[èe]re|fr[èe]re|s)/gi,'$1\u2011')});
   const trop=()=>{z.selectNodeContents(e);const r=z.getBoundingClientRect(),marge=e.tagName==='BUTTON'?10:0;return r.width>e.clientWidth-marge+1||e.scrollWidth>e.clientWidth+1||!titre&&(e.scrollHeight>e.clientHeight+2||r.height>e.clientHeight+2)};
-  for(let i=0;i<12&&trop();i++)[e,...e.querySelectorAll('*')].map(x=>[x,parseFloat(getComputedStyle(x).fontSize)]).forEach(([x,t])=>x.style.fontSize=t*.95+'px')})}
-new MutationObserver(ajuste).observe(app,{childList:true,subtree:true});
+  for(let i=0;i<12&&trop();i++)[e,...e.querySelectorAll('*')].map(x=>[x,parseFloat(getComputedStyle(x).fontSize)]).forEach(([x,t])=>x.style.fontSize=t*.95+'px')});
+  app.querySelectorAll('.choix:not(.haut)').forEach(c=>{const b=[...c.querySelectorAll('button')];if(!b.some(x=>x.style.fontSize))return;const t=Math.min(...b.map(x=>parseFloat(getComputedStyle(x).fontSize)));b.forEach(x=>x.style.fontSize=t+'px')})}
+new MutationObserver(ajuste).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 addEventListener('resize',()=>{app.querySelectorAll('[style*="font-size"]').forEach(x=>x.style.fontSize='');ajuste()});
 function va(nom){tais();oublie();tour++;ecran=nom;app.className=''}
 const barre=(retour='accueil')=>`<div class="barre"><button id="b-acc">🏠 Accueil</button><button id="b-rep">🔊 Répéter</button></div>${seance?.duo?`<div class="tourde ${seance.i%2?'autre':''}">À ${T('toi','vous')}, ${esc(joueur())}</div>`:''}`;
