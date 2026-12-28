@@ -192,3 +192,4 @@ body.noir{--fond:#000;--txt:#ffe500;--carte:#000;--bord:#ffe500;--bleu:#ffe500;-
 .c-jambes .jg{animation:jambeg 6s ease-in-out infinite}.c-jambes .jd{animation:jambed 6s ease-in-out infinite}@keyframes jambeg{0%,50%,100%{transform:none}25%{transform:scale(1.3,.42)}}@keyframes jambed{0%,50%,100%{transform:none}75%{transform:scale(1.3,.42)}}
 .compteur{position:absolute;right:3vmin;top:1vmin;font-size:20vmin;line-height:1.1;color:#c62828}
 @media (orientation:portrait){.geant .tuile{font-size:7vmin;padding-left:2px;padding-right:2px}}
+.gros,.suite,.modes button,.barre button,.tuile{white-space:nowrap}

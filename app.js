@@ -78,6 +78,13 @@ const direVisites=(d=new Date())=>{const v=visitesDu(d);return v.length?'Aujourd
 let ecran='accueil',tour=0,minuteurs=[],dernier=Date.now();
 const oublie=()=>{minuteurs.forEach(clearTimeout);minuteurs=[]};
 const plusTard=(f,ms)=>minuteurs.push(setTimeout(f,ms));
+/* Texte toujours entier : si un appareil dessine les lettres plus larges (texte en gras), on réduit juste ce qu'il faut. */
+function ajuste(){const z=document.createRange();app.querySelectorAll('button,.question,.tourde,.reponse,.ingr>div').forEach(e=>{if(!e.textContent.trim()||e.matches('.ballon')||e.querySelector('img,svg'))return;
+  const titre=e.matches('.question');if(titre)e.childNodes.forEach(n=>{if(n.nodeType===3&&/ [?!:»]/.test(n.data))n.data=n.data.replace(/ (?=[?!:»])/g,'\u00a0')});
+  const trop=()=>{z.selectNodeContents(e);const r=z.getBoundingClientRect(),marge=e.tagName==='BUTTON'?10:0;return r.width>e.clientWidth-marge+1||e.scrollWidth>e.clientWidth+1||!titre&&(e.scrollHeight>e.clientHeight+2||r.height>e.clientHeight+2)};
+  for(let i=0;i<12&&trop();i++)[e,...e.querySelectorAll('*')].map(x=>[x,parseFloat(getComputedStyle(x).fontSize)]).forEach(([x,t])=>x.style.fontSize=t*.95+'px')})}
+new MutationObserver(ajuste).observe(app,{childList:true,subtree:true});
+addEventListener('resize',()=>{app.querySelectorAll('[style*="font-size"]').forEach(x=>x.style.fontSize='');ajuste()});
 function va(nom){tais();oublie();tour++;ecran=nom;app.className=''}
 const barre=(retour='accueil')=>`<div class="barre"><button id="b-acc">🏠 Accueil</button><button id="b-rep">🔊 Répéter</button></div>${seance?.duo?`<div class="tourde ${seance.i%2?'autre':''}">À ${T('toi','vous')}, ${esc(joueur())}</div>`:''}`;
 function brancheBarre(rep){$('#b-acc').onclick=accueil;$('#b-rep').onclick=rep}
@@ -93,7 +100,7 @@ function accueil(){seance=null;va('accueil');
   j.oncontextmenu=e=>e.preventDefault();
   j.onclick=()=>{if(!long)dis(direJour(),direVisites())}}
 function peintJour(){const j=$('#jour');if(!j)return;const d=new Date(),m=moment(d),v=visitesDu(d);j.classList.toggle('nuit',m==='nuit');
-  const html=`<span class="j">${maj(nomJour(d))}</span><span class="d">${m==='nuit'?'C’est la nuit':m==='après-midi'?'Après-midi':maj(m)} · ${dateLongue(d)}</span><span class="h">${d.getHours()} h ${String(d.getMinutes()).padStart(2,'0')}</span>`+
+  const html=`<span class="j">${maj(nomJour(d))}</span><span class="d">${m==='nuit'?'C’est la nuit':m==='après-midi'?'Après-midi':maj(m)} · ${dateLongue(d).replace(/\s/g,'\u00a0')}</span><span class="h">${d.getHours()} h ${String(d.getMinutes()).padStart(2,'0')}</span>`+
    (v.length?v.slice(0,2).map(x=>`<span class="e">${x.heure?heureEcrite(x.heure)+' : ':''}${esc(x.texte)}</span>`).join(''):m==='nuit'?`<span class="e">C’est l’heure de dormir</span>`:E.prenom?`<span class="e">Bonjour ${esc(E.prenom)} !</span>`:'');
   if(j.dataset.h!==html){j.innerHTML=html;j.dataset.h=html}}
 setInterval(()=>{if(ecran==='accueil')peintJour();else if(ecran!=='famille'&&Date.now()-dernier>24e4)accueil()},5000);
