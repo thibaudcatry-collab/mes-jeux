@@ -75,7 +75,7 @@ function carillon(){if(!ac||ac.state!=='running')return;[523,659,784].forEach((f
 
 /* ---------- la journée ---------- */
 const moment=d=>{const h=d.getHours();return h<6||h>=22?'nuit':h<12?'matin':h<18?'après-midi':'soir'};
-const heureDite=t=>{const[h,m]=t.split(':').map(Number);return h===0&&!m?'minuit':h===12&&!m?'midi':`${h} heure${h>1?'s':''}${m?', '+m:''}`};
+const heureDite=t=>{const[h,m]=t.split(':').map(Number);return `${h===0?'minuit':h===12?'midi':`${h} heure${h>1?'s':''}`}${m?', '+m:''}`};
 const heureEcrite=t=>{const[h,m]=t.split(':');return `${+h} h${m==='00'?'':' '+m}`};
 /* Une visite passée disparaît seule, une heure après son début. */
 function visitesDu(d){const c=cleJour(d),jr=d.getDay(),lim=new Date(d.getTime()-36e5),h=cleJour(lim)===c?`${String(lim.getHours()).padStart(2,'0')}:${String(lim.getMinutes()).padStart(2,'0')}`:'00:00';
@@ -83,7 +83,7 @@ function visitesDu(d){const c=cleJour(d),jr=d.getDay(),lim=new Date(d.getTime()-
 function dateLongue(d){const n=d.getDate();return `${n===1?'1er':n} ${d.toLocaleDateString('fr-FR',{month:'long'})}`}
 const nomJour=d=>d.toLocaleDateString('fr-FR',{weekday:'long'});
 function direJour(d=new Date()){const m=moment(d);return `Nous sommes ${nomJour(d)}, ${dateLongue(d)}. ${m==='nuit'?'C’est la nuit':m==='matin'?'C’est le matin':m==='soir'?'C’est le soir':'C’est l’après-midi'}. Il est ${heureDite(d.getHours()+':'+d.getMinutes())}.`}
-const sansPause=t=>t.replace(/^(Nous sommes \S+),/,'$1').replace(/( heures?), (\d)/g,'$1 $2');
+const sansPause=t=>t.replace(/^(Nous sommes \S+),/,'$1').replace(/( heures?| midi| minuit), (\d)/g,'$1 $2');
 const direVisites=(d=new Date())=>{const v=visitesDu(d);return v.length?'Aujourd’hui : '+v.map(x=>x.texte+(x.heure?`, à ${heureDite(x.heure)}`:'')).join('. ')+'.':''};
 
 /* ---------- écrans ---------- */

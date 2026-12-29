@@ -2,7 +2,7 @@
 /* Page de la famille : appui de 3 secondes sur la date, puis un petit calcul. */
 const fam=$('#famille');
 function porte(){tais();const a=3+Math.random()*6|0,b=4+Math.random()*5|0;const r=prompt(`Page de la famille.\nCombien font ${a} + ${b} ?`);if(r!==null&&+r===a+b)famille();else accueil()}
-async function sauve(){try{await garde();return true}catch(e){alert('Enregistrement impossible sur cet iPad. Rien n’est perdu à l’écran, mais fermez puis rouvrez l’application avant de continuer.');return false}}
+async function sauve(){try{await garde();prochain=0;rapide=Date.now()+6e5;return true}catch(e){alert('Enregistrement impossible sur cet iPad. Rien n’est perdu à l’écran, mais fermez puis rouvrez l’application avant de continuer.');return false}}
 function famille(){va('famille');app.innerHTML='';fam.hidden=false;apparence();
   const seul=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
   const jrs=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return `${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${E.journal[cleJour(d)]||0}`}).join(' · ');
@@ -12,7 +12,7 @@ function famille(){va('famille');app.innerHTML='';fam.hidden=false;apparence();
   <section><h2>Les personnes</h2><small>Un visage par photo, en gros plan. Il faut au moins 2 personnes ; en dessous, le jeu montre des dessins d’exemple.</small>
    ${E.personnes.map((p,i)=>`<div class="l">${p.photos[0]?`<img src="${src(p.photos[0])}" alt="">`:''}<div><b>${esc(p.nom)}</b><br><small>${esc(p.lien)} · ${p.photos.length} photo${p.photos.length>1?'s':''}${p.son?' · voix enregistrée':''}</small></div><button class="b2" data-mp="${i}">Modifier</button></div>`).join('')}<br><button id="f-pers">Ajouter une personne</button></section>
   <section><h2>Sa vie</h2><small>Le jeu « Ma vie » : des questions sur elle, son métier, ses maisons, ses goûts. Rien ne quitte cet iPad.</small>
-   ${E.vie.map((v,i)=>`<div class="l">${v.photo?`<img src="${src(v.photo)}" alt="">`:''}<div><b>${esc(v.q)}</b><br><small>${esc(v.b)}</small></div><button class="b2" data-mv="${i}">Modifier</button></div>`).join('')}<br><div class="bts"><button id="f-vie">Ajouter une question</button><button class="b2" id="f-vf">Ajouter un fichier reçu</button></div>${sansVoix().length?`<br><small>${sansVoix().length} phrase${sansVoix().length>1?'s':''} que vous avez écrite${sansVoix().length>1?'s':''} n’${sansVoix().length>1?'ont':'a'} pas encore la belle voix : l’iPad les lit avec la sienne.</small><br><div class="bts"><button class="b2" id="f-sv">Voir ces phrases</button></div><pre id="f-svl" hidden style="white-space:pre-wrap;font:inherit;user-select:text;-webkit-user-select:text"></pre>`:''}</section>
+   ${E.vie.map((v,i)=>`<div class="l">${v.photo?`<img src="${src(v.photo)}" alt="">`:''}<div><b>${esc(v.q)}</b><br><small>${esc(v.b)}</small></div><button class="b2" data-mv="${i}">Modifier</button></div>`).join('')}<br><div class="bts"><button id="f-vie">Ajouter une question</button><button class="b2" id="f-vf">Ajouter un fichier reçu</button></div><div id="f-voix"></div></section>
   <section><h2>Visites et rendez-vous</h2><small>Ils s’affichent le jour même, puis disparaissent seuls.</small>
    ${futures.map(v=>`<div class="l"><div><b>${esc(v.texte)}</b><br><small>${v.semaine?'chaque '+nomJour(new Date(v.date+'T12:00')):new Date(v.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}${v.heure?' à '+heureEcrite(v.heure):''}</small></div><button class="sup" data-sv="${v.id}">Supprimer</button></div>`).join('')}
    <br><label>Quoi <input id="v-t" maxlength="60" placeholder="Julie vient te voir"></label><label>Date <input id="v-d" type="date" value="${auj}"></label><label>Heure (facultatif) <input id="v-h" type="time"></label><label>Répéter <select id="v-s"><option value="">Une seule fois</option><option value="1">Chaque semaine</option></select></label><button id="v-ok">Ajouter</button></section>
@@ -30,7 +30,7 @@ function famille(){va('famille');app.innerHTML='';fam.hidden=false;apparence();
   const q=s=>fam.querySelector(s),regle=(s,f)=>q(s).onchange=async e=>{f(e.target.value);await sauve();apparence()};
   q('#f-fin').onclick=()=>{fam.hidden=true;fam.innerHTML='';accueil()};
   q('#f-pers').onclick=()=>fichePersonne(null);fam.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>fichePersonne(+b.dataset.mp));
-  if(q('#f-sv'))q('#f-sv').onclick=async()=>{const t=sansVoix().join('\n'),z=q('#f-svl');z.textContent=t;z.hidden=false;try{await navigator.clipboard.writeText(t);q('#f-sv').textContent='Liste copiée'}catch(e){}};q('#f-vie').onclick=()=>ficheVie(null);q('#f-vf').onclick=()=>q('#s-f').click();fam.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>ficheVie(+b.dataset.mv));
+  peintVoix();q('#f-vie').onclick=()=>ficheVie(null);q('#f-vf').onclick=()=>q('#s-f').click();fam.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>ficheVie(+b.dataset.mv));
   q('#f-q').onclick=()=>ficheQuestion(null);fam.querySelectorAll('[data-mq]').forEach(b=>b.onclick=()=>ficheQuestion(+b.dataset.mq));
   fam.querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer cette visite ?'))return;E.visites=E.visites.filter(v=>v.id!==b.dataset.sv);await sauve();famille()});
   q('#v-ok').onclick=async()=>{const t=q('#v-t').value.trim(),d=q('#v-d').value;if(!t||!d)return alert('Il manque le texte ou la date.');E.visites=E.visites.filter(v=>v.semaine||v.date>=auj);E.visites.push({id:ident(),texte:t,date:d,heure:q('#v-h').value,semaine:!!q('#v-s').value});if(await sauve())famille()};
@@ -91,12 +91,36 @@ function ficheVie(i){const x=i===null?{q:'',b:'',f:[],r:'',photo:null,son:null}:
 
 const enB64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return{b64:btoa(s)}};
 const deB64=o=>Uint8Array.from(atob(o.b64),c=>c.charCodeAt(0)).buffer;
-async function exporte(){const t=JSON.stringify(E,(k,v)=>v instanceof ArrayBuffer?enB64(v):v),f=new File([t],`sauvegarde-${cleJour(new Date())}.json`,{type:'application/json'});
+async function exporte(){const t=JSON.stringify({...E,boite:undefined},(k,v)=>v instanceof ArrayBuffer?enB64(v):v),f=new File([t],`sauvegarde-${cleJour(new Date())}.json`,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')alert('Copie impossible.')}}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
 /* Un fichier « ajout » complète l'iPad sans rien effacer. */
-/* Phrases de « Sa vie » que seule la voix de l'iPad sait dire. */
-const sansVoix=()=>{if(!index)return[];const v=E.voix;E.voix='';const l=[...new Set(E.vie.flatMap(x=>[x.q,x.b,...x.f,x.r]).filter(t=>t&&!morceaux(t)))];E.voix=v;return l};
-async function ajoute(n){const l=n.vie.filter(v=>v&&typeof v.q==='string'&&typeof v.b==='string'&&Array.isArray(v.f)&&v.f.length&&v.f.every(x=>typeof x==='string'));if(!confirm(l.length?`Ajouter ${l.length} questions sur sa vie ? Rien ne sera effacé.`:'Ajouter la belle voix à des phrases ? Rien ne sera effacé.'))return;
+/* ---------- la belle voix pour ce que la famille écrit ----------
+   Tout ce que l'application aura à dire et qui n'a pas encore d'enregistrement. */
+function sansVoix(){if(!index)return[];const v=E.voix;E.voix='';const l=new Map(),coupe=t=>t.split(/[.!?:,…]+(?:[\s\u00a0]+|$)/).filter(x=>cleVoix(x));
+  const veut=(t,entier)=>{t=String(t??'').replace(/[\s\u00a0]+/g,' ').trim();if(!t||morceaux(t))return;for(const x of entier&&t.length<=200?[t]:coupe(t)){const k=cleVoix(x);if(k&&!clip(k)&&x.length<=200)l.set(k,x)}};
+  for(const x of E.vie)[x.q,x.b,...x.f,x.r].forEach(t=>veut(t,true));
+  for(const p of E.personnes){veut(p.nom,true);veut(cEst(p),true);veut(`Où est ${p.nom} ?`,true)}
+  veut(E.prenom,true);if(E.lieu)veut(`${T('Tu es','Vous êtes')} ${E.lieu}.`,true);
+  for(const x of E.questions)if(!x.son)veut(x.r,true);
+  const h=cleJour(new Date());for(const x of E.visites)if(x.semaine||x.date>=h)veut(x.texte+(x.heure?`, à ${heureDite(x.heure)}`:''),false);
+  E.voix=v;return [...l.values()]}
+/* La boîte est privée : son adresse et sa clé n'existent que sur cet iPad. Seul le texte part ; le son revient et reste ici. */
+let occupe=false,etatVoix='',prochain=0,rapide=0;const impossibles=new Set();
+async function relais(){if(occupe||!E.boite||!index)return;const l=sansVoix().filter(t=>!impossibles.has(t)).slice(0,30);if(!l.length){etatVoix=impossibles.size?'rate':'';prochain=Date.now()+3e5;return peintVoix()}
+  occupe=true;try{const r=await fetch(E.boite.u,{method:'POST',body:JSON.stringify({k:E.boite.k,t:l})}),d=await r.json();if(!d.ok)throw 0;const recu=[];
+    for(const[t,b]of Object.entries(d.clips||{}))if(l.includes(t)){E.clips[cleVoix(t)]=deB64({b64:b});recu.push(t)}
+    (d.echecs||[]).forEach(t=>impossibles.add(t));
+    if(recu.length){await garde();fetch(E.boite.u,{method:'POST',body:JSON.stringify({k:E.boite.k,recu})}).catch(()=>{});rapide=Date.now()+6e5}
+    etatVoix=d.mac>600?'dort':'encours'}catch(e){etatVoix='coupe'}
+  occupe=false;prochain=Date.now()+(Date.now()<rapide?2e4:3e5);peintVoix()}
+setInterval(()=>{if(E.boite&&!document.hidden&&Date.now()>=prochain)relais()},5000);
+addEventListener('online',()=>prochain=0);
+function peintVoix(){const z=fam.querySelector('#f-voix');if(!z)return;const l=sansVoix();if(!l.length){z.innerHTML=E.boite?'<br><small>✓ La belle voix sait tout dire.</small>':'';return}
+  const n=l.length,ouvert=z.querySelector('pre')&&!z.querySelector('pre').hidden,e=!E.boite?'L’iPad les lit avec sa propre voix.':etatVoix==='coupe'?'Pas de connexion pour l’instant : ce sera fait plus tard, tout seul.':etatVoix==='rate'?'L’enregistrement n’a pas réussi. L’iPad les lit avec sa propre voix ; nouvel essai à la prochaine ouverture.':etatVoix==='dort'?'Le Mac ne répond pas pour l’instant : ce sera fait dès son réveil, tout seul.':'Enregistrement en cours, il arrive tout seul en quelques minutes.';
+  z.innerHTML=`<br><small>${n} phrase${n>1?'s':''} sans la belle voix. ${e}</small><br><div class="bts"><button class="b2" id="f-sv">Voir ${n>1?'ces phrases':'cette phrase'}</button></div><pre ${ouvert?'':'hidden'} style="white-space:pre-wrap;font:inherit;user-select:text;-webkit-user-select:text">${l.map(esc).join('\n')}</pre>`;
+  z.querySelector('#f-sv').onclick=()=>{const p=z.querySelector('pre');p.hidden=!p.hidden}}
+async function ajoute(n){if(n.boite&&/^https:\/\/script\.google\.com\//.test(n.boite.u)&&n.boite.k){E.boite={u:n.boite.u,k:n.boite.k};if(!n.vie.length&&!n.clips){if(await sauve()){alert('C’est fait. Les nouvelles phrases auront la belle voix, toutes seules.');famille()}return}}
+  const l=n.vie.filter(v=>v&&typeof v.q==='string'&&typeof v.b==='string'&&Array.isArray(v.f)&&v.f.length&&v.f.every(x=>typeof x==='string'));if(!confirm(l.length?`Ajouter ${l.length} questions sur sa vie ? Rien ne sera effacé.`:'Ajouter la belle voix à des phrases ? Rien ne sera effacé.'))return;
   for(const v of l){const i=E.vie.findIndex(x=>x.q===v.q);if(i<0)E.vie.push({r:'',photo:null,son:null,...v});else E.vie[i]={...E.vie[i],...v}}
   for(const[k,b]of Object.entries(n.clips||{}))if(b instanceof ArrayBuffer)E.clips[k]=b;if(await sauve()){alert('C’est ajouté.');famille()}}
 async function importe(f){suspect=true;let n;try{n=JSON.parse(await f.text(),(k,v)=>v&&typeof v==='object'&&typeof v.b64==='string'?deB64(v):v);if(n.ajout===1&&Array.isArray(n.vie))return ajoute(n);if(n.v!==1||!Array.isArray(n.personnes)||!Array.isArray(n.visites)||!Array.isArray(n.questions))throw 0}catch(e){return alert('Ce fichier n’est pas une copie de cette application.')}
