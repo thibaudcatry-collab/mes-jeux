@@ -23,7 +23,12 @@ const T=(tu,vous)=>E.tu?tu:vous;
 /* ---------- voix ---------- */
 let parole=0,ac=null,source=null,enonce=null;
 const synth=window.speechSynthesis;
-function reveille(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+/* Après un passage par une autre application, un choix de fichier ou le micro, l'iPad peut laisser une sortie audio muette qui se dit pourtant en marche :
+   on en prend une neuve au toucher suivant, et pendant la lecture si l'horloge du son n'avance pas. */
+let suspect=false;
+const canal=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+function refait(){const v=ac;ac=null;volume=null;suspect=false;try{v&&v.close().catch(()=>{})}catch(e){}canal('playback');try{ac=new (window.AudioContext||window.webkitAudioContext)();const a=ac;a.onstatechange=()=>{if(a===ac&&a.state==='interrupted')suspect=true};a.resume().catch(()=>{})}catch(e){}}
+function reveille(geste){if(!ac||geste&&suspect)return refait();if(ac.state!=='running')ac.resume().catch(()=>{})}
 function tais(){parole++;try{synth&&synth.cancel()}catch(e){}if(source){try{source.stop()}catch(e){}source=null}}
 function voixFr(){const v=(synth?synth.getVoices():[]).filter(v=>/^fr/i.test(v.lang));if(!v.length)return null;
   return v.find(x=>x.voiceURI===E.voix)||v.find(x=>/premium|enhanced|amélior/i.test(x.name+x.voiceURI)&&/FR/i.test(x.lang))||v.find(x=>/audrey|aur[ée]lie|marie|thomas/i.test(x.name))||v.find(x=>/fr[-_]FR/i.test(x.lang))||v[0]}
@@ -42,9 +47,16 @@ function ralentis(b,v){if(Math.abs(v-1)<.02)return b;const x=b.getChannelData(0)
   let p=0;for(let k=0;k<nb;k++){if(k){const but=Math.round(k*H*v),suite=p+H;let m=-Infinity,mp=but;for(let d=-S;d<=S;d+=3){const q=but+d;if(q<0||q+N>x.length||suite+H>x.length)continue;let c=0,e=1e-6;for(let i=0;i<H;i+=4){c+=x[q+i]*x[suite+i];e+=x[q+i]*x[q+i]}c/=Math.sqrt(e);if(c>m){m=c;mp=q}}p=mp}
     for(let i=0;i<N&&p+i<x.length;i++)y[k*H+i]+=x[p+i]*(k===0&&i<H?1:w[i])}
   const o=ac.createBuffer(1,y.length,sr);o.copyToChannel(y,0);return o}
+/* Joue un son ; rend false si la sortie est restée muette ou a été remplacée. */
+const sonne=(b,a)=>new Promise(fin=>{const s=source=a.createBufferSource();s.buffer=b;if(!volume){volume=a.createGain();volume.gain.value=1.25;const c=a.createDynamicsCompressor();volume.connect(c).connect(a.destination)}s.connect(volume);
+  let t=a.currentTime,vu=Date.now();const g=setInterval(()=>{if(a!==ac)return bout(false);if(a.currentTime!==t){t=a.currentTime;vu=Date.now()}else if(Date.now()-vu>800)bout(false)},100),bout=x=>{clearInterval(g);clearTimeout(z);fin(x)},z=setTimeout(()=>bout(true),b.duration*1000+900);
+  s.onended=()=>bout(a===ac);s.start()});
 async function enregistre(l,n){reveille();if(!ac)return false;try{if(ac.state!=='running')await Promise.race([ac.resume(),pause(400)]);if(ac.state!=='running')return false;
-  for(const c of l){const b=ralentis(await ac.decodeAudioData(c instanceof ArrayBuffer?c.slice(0):paquet.slice(c[0],c[0]+c[1])),E.vitesse*1.08);if(n!==parole)return true;
-    await new Promise(fin=>{const s=source=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1;if(!volume){volume=ac.createGain();volume.gain.value=1.25;const c=ac.createDynamicsCompressor();volume.connect(c).connect(ac.destination)}s.connect(volume);s.onended=fin;s.start();setTimeout(fin,b.duration*1000+600)});
+  for(const c of l){let b=null;
+    for(let essai=0;;essai++){const a=ac;
+      if(!b){const d=await Promise.race([a.decodeAudioData(c instanceof ArrayBuffer?c.slice(0):paquet.slice(c[0],c[0]+c[1])),pause(4000)]);if(n!==parole)return true;if(d)b=ralentis(d,E.vitesse*1.08)}
+      if(b&&await sonne(b,a))break;if(n!==parole)return true;if(essai>1)return false;
+      if(ac===a)refait();if(ac.state!=='running')await Promise.race([ac.resume(),pause(400)]);if(ac.state!=='running')return false}
     if(n!==parole)return true;await pause(220)}
   return true}catch(e){console.warn('voix',e);return false}}
 /* Rend true si la phrase est allée au bout, false si on l'a coupée. */
@@ -273,11 +285,11 @@ function active(id){const a=appuis.get(id);if(!a)return;appuis.delete(id);clearT
 app.addEventListener('pointerdown',e=>{dernierDoigt=Date.now();if(e.button>0)return;const b=vise(e);if(!b||Date.now()<verrou)return;b.classList.add('appui');
   /* la date garde son appui long de 3 secondes, réservé à la famille */
   appuis.set(e.pointerId,{b,t:b.id==='jour'?0:setTimeout(()=>active(e.pointerId),500)})});
-addEventListener('pointerup',e=>{dernierDoigt=Date.now();reveille();active(e.pointerId)});
+addEventListener('pointerup',e=>{dernierDoigt=Date.now();reveille(true);active(e.pointerId)});
 addEventListener('pointercancel',e=>{dernierDoigt=Date.now();active(e.pointerId)});
 app.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-dernierDoigt<1200){e.stopImmediatePropagation();e.preventDefault()}},true);
 app.addEventListener('contextmenu',e=>e.preventDefault());
 app.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 addEventListener('pointerdown',()=>{dernier=Date.now();reveille()},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)tais();else if(ecran!=='famille')accueil()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){tais();suspect=true}else if(ecran!=='famille')accueil()});
 if(synth)synth.getVoices();

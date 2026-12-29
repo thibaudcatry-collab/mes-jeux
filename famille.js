@@ -48,8 +48,8 @@ function bilan(){const som=(de,a)=>{const t={};for(let i=de;i<a;i++){const d=new
 /* Enregistreur de voix : l'iPad ne garde que ce qu'on a validé. */
 function enregistreur(zone,actuel,change){let rec=null;const peint=()=>{zone.innerHTML=`<div class="bts"><button class="b2" data-r>${rec?'⏹ Arrêter':actuel?'Réenregistrer la voix':'🎤 Enregistrer une voix'}</button>${actuel&&!rec?'<button class="b2" data-e>Écouter</button><button class="sup" data-s>Supprimer la voix</button>':''}</div>`;
     zone.querySelector('[data-r]').onclick=async()=>{if(rec){rec.stop();return}
-      let flux;try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return alert('Le micro n’est pas autorisé. Réglages → Safari → Micro.')}
-      const m=[];rec=new MediaRecorder(flux);rec.ondataavailable=e=>e.data.size&&m.push(e.data);rec.onstop=async()=>{flux.getTracks().forEach(t=>t.stop());rec=null;actuel=await new Blob(m).arrayBuffer();change(actuel);peint()};rec.start();const r=rec;setTimeout(()=>r.state==='recording'&&r.stop(),20000);peint()};
+      let flux;canal('auto');try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){canal('playback');return alert('Le micro n’est pas autorisé. Réglages → Safari → Micro.')}
+      const m=[];rec=new MediaRecorder(flux);rec.ondataavailable=e=>e.data.size&&m.push(e.data);rec.onstop=async()=>{flux.getTracks().forEach(t=>t.stop());rec=null;refait();actuel=await new Blob(m).arrayBuffer();change(actuel);peint()};rec.start();const r=rec;setTimeout(()=>r.state==='recording'&&r.stop(),20000);peint()};
     const e=zone.querySelector('[data-e]');if(e){e.onclick=()=>{tais();joue(actuel,parole)};zone.querySelector('[data-s]').onclick=()=>{actuel=null;change(null);peint()}}};peint()}
 
 function fichePersonne(i){const p=i===null?{id:ident(),nom:'',lien:'',photos:[],son:null}:{...E.personnes[i],photos:[...E.personnes[i].photos]};
@@ -97,7 +97,7 @@ async function exporte(){const t=JSON.stringify(E,(k,v)=>v instanceof ArrayBuffe
 async function ajoute(n){const l=n.vie.filter(v=>v&&typeof v.q==='string'&&typeof v.b==='string'&&Array.isArray(v.f)&&v.f.length&&v.f.every(x=>typeof x==='string'));if(!confirm(`Ajouter ${l.length} questions sur sa vie ? Rien ne sera effacé.`))return;
   for(const v of l){const i=E.vie.findIndex(x=>x.q===v.q);if(i<0)E.vie.push({r:'',photo:null,son:null,...v});else E.vie[i]={...E.vie[i],...v}}
   for(const[k,b]of Object.entries(n.clips||{}))if(b instanceof ArrayBuffer)E.clips[k]=b;if(await sauve()){alert('C’est ajouté.');famille()}}
-async function importe(f){let n;try{n=JSON.parse(await f.text(),(k,v)=>v&&typeof v==='object'&&typeof v.b64==='string'?deB64(v):v);if(n.ajout===1&&Array.isArray(n.vie))return ajoute(n);if(n.v!==1||!Array.isArray(n.personnes)||!Array.isArray(n.visites)||!Array.isArray(n.questions))throw 0}catch(e){return alert('Ce fichier n’est pas une copie de cette application.')}
+async function importe(f){suspect=true;let n;try{n=JSON.parse(await f.text(),(k,v)=>v&&typeof v==='object'&&typeof v.b64==='string'?deB64(v):v);if(n.ajout===1&&Array.isArray(n.vie))return ajoute(n);if(n.v!==1||!Array.isArray(n.personnes)||!Array.isArray(n.visites)||!Array.isArray(n.questions))throw 0}catch(e){return alert('Ce fichier n’est pas une copie de cette application.')}
   if(!confirm('Remplacer tout ce qui est sur cet iPad par cette copie ?'))return;E={...E,...n};if(await sauve())famille()}
 
 chargeVoix();
